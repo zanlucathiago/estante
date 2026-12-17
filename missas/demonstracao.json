@@ -1,0 +1,8 @@
+{
+  "data": "2026-12-16",
+  "titulo": "Exemplo: entrada do Advento e do Natal",
+  "itens": [
+    { "momento": "Entrada (Advento)", "canto": "veni-veni-emmanuel" },
+    { "momento": "Entrada (Natal)", "canto": "adeste-fideles", "tom": "F" }
+  ]
+}

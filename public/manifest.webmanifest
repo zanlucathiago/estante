@@ -1,0 +1,11 @@
+{
+  "name": "Estante",
+  "short_name": "Estante",
+  "description": "Cantos e cifras para servir na missa",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f3ec",
+  "theme_color": "#4a2160",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

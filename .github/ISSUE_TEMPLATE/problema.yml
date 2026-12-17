@@ -1,0 +1,11 @@
+name: Problema no app
+description: Algo não funciona como deveria.
+labels: [bug]
+body:
+  - type: textarea
+    id: passos
+    attributes: { label: O que você fez e o que aconteceu, description: "Inclua aparelho e navegador (ex.: Android 15, Chrome)." }
+    validations: { required: true }
+  - type: textarea
+    id: esperado
+    attributes: { label: O que esperava }

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+# Letras/cifras protegidas por direito autoral e mensagens pessoais: nunca versionar.
+# Motivo: Lei 9.610/98, arts. 29 e 46 (ver docs/04-acervo-e-direitos.md).
+acervo/privado/*
+!acervo/privado/.gitkeep
+missas/privado/*
+!missas/privado/.gitkeep
+/privado/
