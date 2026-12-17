@@ -8,10 +8,19 @@ export function normalizar(texto: string): string {
   return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-/** Missa de hoje ou a próxima; sem nenhuma futura, a mais recente. Ex.: `proximaMissa(missas, "2026-12-17")`. */
+/**
+ * Missa de hoje ou a próxima; sem nenhuma futura, a mais recente. Exemplos só
+ * quando não há missa de verdade. Ex.: `proximaMissa(missas, "2026-12-17")`.
+ */
 export function proximaMissa(missas: readonly Missa[], hoje: string): Missa | undefined {
-  const futuras = missas.filter((missa) => missa.data >= hoje).sort((a, b) => a.data.localeCompare(b.data));
-  return futuras[0] ?? [...missas].sort((a, b) => b.data.localeCompare(a.data))[0];
+  const reais = missas.filter((missa) => !missa.exemplo);
+  const futuras = reais.filter((missa) => missa.data >= hoje).sort((a, b) => a.data.localeCompare(b.data));
+  return futuras[0] ?? [...reais].sort((a, b) => b.data.localeCompare(a.data))[0] ?? missas.find((m) => m.exemplo);
+}
+
+/** O que mostrar no lugar da data. Ex.: exemplo → `"Roteiro de exemplo"`. */
+export function rotuloDeData(missa: Missa): string {
+  return missa.exemplo ? "Roteiro de exemplo" : dataPorExtenso(missa.data);
 }
 
 /** Data por extenso. Ex.: `dataPorExtenso("2026-12-19")` → `"sábado, 19 de dezembro"`. */
@@ -37,7 +46,7 @@ function pendencias(missa: Missa, cantos: ReadonlyMap<string, Canto>): string {
 function destaque(missa: Missa, cantos: ReadonlyMap<string, Canto>, hoje: string): HTMLElement {
   const quando = missa.data === hoje ? "Hoje" : missa.data > hoje ? "Próxima missa" : "Última missa";
   return el("section", "destaque",
-    el("p", "sobretitulo", `${quando} · ${dataPorExtenso(missa.data)}`),
+    el("p", "sobretitulo", missa.exemplo ? rotuloDeData(missa) : `${quando} · ${rotuloDeData(missa)}`),
     el("h1", "", missa.titulo),
     el("p", "resumo", pendencias(missa, cantos)),
     el("div", "acoes",
@@ -80,7 +89,7 @@ export function telaInicial({ cantos, missas, erros }: Acervo, hoje: string): HT
   const principal = proximaMissa(missas, hoje);
   const outras = missas.filter((missa) => missa !== principal)
     .map((missa) => el("li", "", ancora(`#/missa/${missa.id}`, "cartao",
-      el("span", "corpo", el("strong", "", missa.titulo), el("span", "etiquetas", dataPorExtenso(missa.data))))));
+      el("span", "corpo", el("strong", "", missa.titulo), el("span", "etiquetas", rotuloDeData(missa))))));
   return el("main", "pagina",
     el("header", "topo", el("span", "marca", "Estante"), el("span", "lema", "Cantos e cifras para servir na missa")),
     ...erros.map((erro) => el("p", "nota", erro)),

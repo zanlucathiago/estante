@@ -1,5 +1,6 @@
 {
   "data": "2026-12-16",
+  "exemplo": true,
   "titulo": "Exemplo: entrada do Advento e do Natal",
   "itens": [
     { "momento": "Entrada (Advento)", "canto": "veni-veni-emmanuel" },

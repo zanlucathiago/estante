@@ -2,7 +2,7 @@ import { TONS_MAIORES, TONS_MENORES, ehMenor } from "./acorde";
 import type { Canto } from "./chordpro";
 import { botao, el, seletor } from "./dom";
 import { desenharFolha } from "./folha";
-import { dataPorExtenso } from "./inicio";
+import { rotuloDeData } from "./inicio";
 import type { Tocador } from "./tocador";
 import type { Missa } from "./missa";
 import { tomNaMissa } from "./modo-missa";
@@ -66,5 +66,5 @@ export function telaDaMissa(
   });
   return el("main", "pagina",
     el("nav", "controles", voltar(), primario(botao("▶ Modo missa", acoes.iniciar)), ...controlesDoMusico(prefs, acoes.redesenhar), imprimir()),
-    el("header", "cabecalho-missa", el("p", "sobretitulo", dataPorExtenso(missa.data)), el("h1", "", missa.titulo)), ...secoes);
+    el("header", "cabecalho-missa", el("p", "sobretitulo", rotuloDeData(missa)), el("h1", "", missa.titulo)), ...secoes);
 }

@@ -36,15 +36,23 @@ describe("acervo", () => {
 
 describe("início", () => {
   const missas = [
-    { id: "a", data: "2026-12-13", titulo: "A", itens: [] },
-    { id: "b", data: "2026-12-24", titulo: "B", itens: [] },
-    { id: "c", data: "2026-12-19", titulo: "C", itens: [] },
+    { id: "a", data: "2026-12-13", titulo: "A", itens: [], exemplo: false },
+    { id: "b", data: "2026-12-24", titulo: "B", itens: [], exemplo: false },
+    { id: "c", data: "2026-12-19", titulo: "C", itens: [], exemplo: false },
+    { id: "x", data: "2026-12-20", titulo: "X", itens: [], exemplo: true },
   ];
   it("destaca a missa de hoje ou a próxima; sem futuras, a última", () => {
     expect(proximaMissa(missas, "2026-12-19")?.id).toBe("c");
     expect(proximaMissa(missas, "2026-12-20")?.id).toBe("b");
     expect(proximaMissa(missas, "2027-01-01")?.id).toBe("b");
     expect(proximaMissa([], "2027-01-01")).toBeUndefined();
+  });
+  it("exemplo só vai ao destaque sem missa de verdade, e sem data", () => {
+    expect(proximaMissa(missas, "2026-12-20")?.id).toBe("b");
+    const soExemplo = montarAcervo({}, { "missas/x.json": '{"data":"2026-12-16","exemplo":true,"titulo":"X","itens":[]}' });
+    const tela = telaInicial(soExemplo, "2027-01-01");
+    expect(tela.querySelector(".destaque .sobretitulo")?.textContent).toBe("Roteiro de exemplo");
+    expect(montarAcervo({}, { "m/y.json": '{"data":"x","exemplo":"sim","titulo":"Y","itens":[]}' }).erros).toHaveLength(1);
   });
   it("escreve a data por extenso e conta o que falta", () => {
     expect(dataPorExtenso("2026-12-19")).toBe("sábado, 19 de dezembro");
