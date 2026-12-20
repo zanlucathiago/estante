@@ -3,6 +3,7 @@ import { el } from "./dom";
 import { MOMENTOS, REFERENCIAS, type Funcao, type Parte } from "./estrutura-missa";
 import { tipoDoDia } from "./roteiro-missa";
 import { caminhoDaMissa } from "./tela-roteiro";
+import type { Canto } from "./chordpro";
 
 /**
  * Estudar a missa: cada parte em ordem, o sentido, a regra e de onde vem.
@@ -60,8 +61,8 @@ function lista(classe: string, itens: readonly string[]): HTMLElement {
   return el("ul", classe, ...itens.map((texto) => el("li", "", texto)));
 }
 
-/** Tela de estudo. Ex.: `telaEstudo("2026-12-19")`. */
-export function telaEstudo(hoje: string): HTMLElement {
+/** Tela de estudo. Ex.: `telaEstudo("2026-12-19", cantos)`. */
+export function telaEstudo(hoje: string, cantos: readonly Canto[] = []): HTMLElement {
   const dia = diaLiturgico(hoje);
   const cores = CORES.map(([cor, texto]) => el("li", `liturgia cor-${cor}`, el("span", "bolinha"), el("strong", "", cor), ` ${texto}`));
   const fontes = Object.entries(REFERENCIAS).map(([sigla, endereco]) => el("li", "", link(sigla, endereco)));
@@ -70,8 +71,8 @@ export function telaEstudo(hoje: string): HTMLElement {
       el("p", "detalhe", "Cada parte na ordem em que acontece, o que significa e o que a Igreja pede de quem canta. Os números são da Instrução Geral sobre o Missal Romano (IGMR).")),
     el("p", `liturgia cor-${dia.cor}`, el("span", "bolinha"), `Próxima celebração: ${tituloDoDia(dia)} · ${dia.cor}`),
     el("h2", "", "O caminho da missa"),
-    el("p", "detalhe", "Cada parada mostra o que os músicos fazem. O coro e os instrumentistas têm função litúrgica própria: cantar o que lhes cabe e ajudar o povo a cantar (IGMR 103-104; CNBB Estudos 79, n. 215). Abre no tipo da próxima celebração; toque em \"Todas as possibilidades\" para ver todos os caminhos. Batismo, casamento, Cinzas e Tríduo têm ritos próprios que não estão aqui."),
-    caminhoDaMissa(tipoDoDia(dia)),
+    el("p", "detalhe", "Cada parada mostra o que os músicos fazem. O coro e os instrumentistas têm função litúrgica própria: cantar o que lhes cabe e ajudar o povo a cantar (IGMR 103-104; CNBB Estudos 79, n. 215). Em cada parada estão os dias em que ela acontece, varia ou é pulada; a próxima celebração aparece marcada. Toque numa parada para ver os cantos do acervo que servem a ela. Batismo, casamento, Cinzas e Tríduo têm ritos próprios que não estão aqui."),
+    caminhoDaMissa({ cantos, destaque: tipoDoDia(dia), tempo: dia.tempo }),
     el("h2", "", "Cada momento cantado"),
     ...PARTES.map(parteDaMissa),
     el("h2", "", "O que cantar primeiro"),

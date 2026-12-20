@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { diaLiturgico } from "../src/calendario";
-import { ROTEIRO, ehBifurcacao, papeisNoDia, situacaoNaVisao, tipoDoDia, todasAsEtapas, type Etapa, type Visao } from "../src/roteiro-missa";
+import { lerCanto, type Canto } from "../src/chordpro";
+import { cantosParaEtapa } from "../src/cantos-da-etapa";
+import { ROTEIRO, diasDoCaminho, ehBifurcacao, estadoGeral, gruposPorDia, tipoDoDia, todasAsEtapas, type Etapa } from "../src/roteiro-missa";
 import { caminhoDaMissa } from "../src/tela-roteiro";
 
 function etapaChamada(nome: string): Etapa {
@@ -9,43 +11,44 @@ function etapaChamada(nome: string): Etapa {
   if (!achada) throw new Error(`etapa "${nome}" não existe; esperava um nome de todasAsEtapas()`);
   return achada;
 }
-const estado = (visao: Visao, nome: string): string => situacaoNaVisao(etapaChamada(nome), visao)[0];
+
+const canto = (id: string, titulo: string, momento: string, tempo: string): Canto =>
+  lerCanto(id, `{title: ${titulo}}\n{key: C}\n{meta: momento ${momento}}\n{meta: tempo ${tempo}}\n[C]Letra`);
+
+const ACERVO_DE_TESTE: readonly Canto[] = [
+  canto("a", "Zé da comunhão", "comunhão", "comum"),
+  canto("b", "Advento na comunhão", "comunhão", "advento"),
+  canto("c", "Entrada qualquer", "entrada", "comum"),
+  canto("d", "Ó luz do Senhor", "coroa do advento", "advento"),
+  canto("e", "Refrão para acender", "refrão orante", "diversos"),
+];
 
 describe("caminho da missa: dados", () => {
   it("tem as quatro partes e toda etapa diz o que os músicos fazem e de onde vem", () => {
     expect(ROTEIRO.map((p) => p.nome)).toEqual(["Ritos iniciais", "Liturgia da Palavra", "Liturgia eucarística", "Ritos finais"]);
     for (const e of todasAsEtapas()) {
       expect(e.musica.length, e.nome).toBeGreaterThan(10);
-      expect(e.fontes, e.nome).toMatch(/IGMR|MS|Missal|Costume/);
+      expect(e.fontes, e.nome).toMatch(/IGMR|MS|Missal|Costume|Bênçãos/);
     }
   });
 
-  it("tira o Glória no Advento e na Quaresma (IGMR 53) e o marca como variável em todas", () => {
-    expect(estado("adv", "Glória")).toBe("nao");
-    expect(estado("qua", "Glória")).toBe("nao");
-    expect(estado("dom", "Glória")).toBe("sempre");
-    expect(estado("todos", "Glória")).toBe("depende");
-    expect(estado("todos", "Cordeiro de Deus")).toBe("sempre");
+  it("agrupa os dias do Glória: pula no Advento e na Quaresma (IGMR 53) e no dia de semana", () => {
+    const grupos = gruposPorDia(etapaChamada("Glória"));
+    expect(grupos.map((g) => [g.estado, g.dias])).toEqual([
+      ["sempre", ["dom", "pas", "sol"]], ["nao", ["adv", "qua"]], ["nao", ["sem"]],
+    ]);
+    expect(estadoGeral(etapaChamada("Glória"))).toBe("depende");
+    expect(estadoGeral(etapaChamada("Cordeiro de Deus"))).toBe("sempre");
   });
 
-  it("dia de semana sem segunda leitura e sem Creio; Páscoa com sequência", () => {
-    expect(estado("sem", "Segunda leitura")).toBe("nao");
-    expect(estado("sem", "Creio")).toBe("nao");
-    expect(estado("pas", "Sequência")).toBe("sempre");
-  });
-
-  it("a Quaresma troca o Aleluia e o dia de semana não tem aspersão", () => {
-    const palavra = ROTEIRO[1]?.nos.find(ehBifurcacao);
-    expect(palavra?.caminhos.map((c) => c.vale("qua"))).toEqual([false, true]);
-    const perdao = ROTEIRO[0]?.nos.find(ehBifurcacao);
-    expect(perdao?.caminhos.map((c) => c.vale("sem"))).toEqual([true, false]);
-  });
-
-  it("sem instrumental solo no Advento e na Quaresma (MS 66)", () => {
-    const entrada = etapaChamada("Canto de entrada");
-    expect(papeisNoDia(entrada, "dom")).toContain("solo");
-    expect(papeisNoDia(entrada, "adv")).not.toContain("solo");
-    expect(papeisNoDia(entrada, "qua")).not.toContain("solo");
+  it("o Aleluia vale fora da Quaresma e a aspersão não vale em dia de semana", () => {
+    const [aleluia, quaresma] = ROTEIRO[1]?.nos.find(ehBifurcacao)?.caminhos ?? [];
+    expect(aleluia && diasDoCaminho(aleluia)).not.toContain("qua");
+    expect(quaresma && diasDoCaminho(quaresma)).toEqual(["qua"]);
+    const perdao = ROTEIRO[0]?.nos.find(ehBifurcacao)?.caminhos ?? [];
+    expect(perdao.map((c) => c.nome)).toEqual(["Confesso", "Tende compaixão", "Invocações", "Aspersão da água"]);
+    const aspersao = perdao[3];
+    expect(aspersao && diasDoCaminho(aspersao)).not.toContain("sem");
   });
 
   it("escolhe o tipo pelo calendário", () => {
@@ -55,28 +58,52 @@ describe("caminho da missa: dados", () => {
     expect(tipoDoDia(diaLiturgico("2026-12-25"))).toBe("sol");
     expect(tipoDoDia({ data: "2027-07-07", tempo: "comum", ano: "A", cor: "verde", nome: "14ª Semana do Tempo Comum" })).toBe("sem");
   });
+
+  it("a coroa do Advento só vale no Advento e diz onde entra, com fonte", () => {
+    const coroa = etapaChamada("Coroa do Advento");
+    expect(gruposPorDia(coroa).map((g) => [g.estado, g.dias])).toEqual([["depende", ["adv"]], ["nao", ["dom", "qua", "pas", "sol", "sem"]]]);
+    expect(coroa.lugares?.map((l) => l.quando)).toEqual(["1º domingo", "2º ao 4º domingo", "Brasília", "Goiânia"]);
+    expect(cantosParaEtapa(coroa, ACERVO_DE_TESTE, "advento").map((c) => c.titulo)).toEqual(["Ó luz do Senhor", "Refrão para acender"]);
+  });
+
+  it("os cantos de uma etapa vêm do momento certo, primeiro os do tempo", () => {
+    const nomes = cantosParaEtapa(etapaChamada("Comunhão"), ACERVO_DE_TESTE, "advento").map((c) => c.titulo);
+    expect(nomes).toEqual(["Advento na comunhão", "Zé da comunhão"]);
+  });
 });
 
 describe("caminho da missa: tela", () => {
-  const paradaDe = (tela: HTMLElement, nome: string): Element | undefined =>
-    [...tela.querySelectorAll(".parada")].find((p) => p.querySelector("h4")?.firstChild?.textContent === nome);
-  const clicar = (tela: HTMLElement, rotulo: string): void =>
-    [...tela.querySelectorAll("button")].find((b) => b.textContent === rotulo)?.click();
+  const tela = (): HTMLElement => caminhoDaMissa({ cantos: ACERVO_DE_TESTE, destaque: "adv", tempo: "advento" });
+  const cartaoDe = (raiz: HTMLElement, nome: string): HTMLElement | undefined =>
+    [...raiz.querySelectorAll<HTMLElement>(".cartao-etapa")].find((c) => c.querySelector("h4")?.firstChild?.textContent === nome);
 
-  it("desenha paradas com os papéis dos músicos e os ramos com \"ou\"", () => {
-    const tela = caminhoDaMissa("todos");
-    expect(tela.querySelectorAll(".bifurcacao").length).toBe(3);
-    expect(tela.querySelectorAll(".ou").length).toBe(3);
-    expect(paradaDe(tela, "Salmo responsorial")?.textContent).toContain("Salmista");
-    expect(paradaDe(tela, "Oração eucarística")?.textContent).toContain("Silêncio");
+  it("não tem filtro: as possibilidades estão nas paradas, com a próxima celebração marcada", () => {
+    const raiz = tela();
+    expect(raiz.querySelector(".seletor-dia")).toBeNull();
+    expect(raiz.querySelectorAll(".bifurcacao").length).toBe(3);
+    const gloria = cartaoDe(raiz, "Glória");
+    expect(gloria?.querySelector(".possibilidade.nao .dia.proximo")?.textContent).toBe("Advento");
+    expect(raiz.textContent).toContain("MS 66");
   });
 
-  it("ao escolher a Quaresma, risca o Glória e apaga o ramo do Aleluia", () => {
-    const tela = caminhoDaMissa("todos");
-    clicar(tela, "Quaresma");
-    expect(paradaDe(tela, "Glória")?.classList.contains("nao")).toBe(true);
-    const aleluia = [...tela.querySelectorAll(".ramo")].find((r) => r.querySelector(".nome-ramo")?.textContent === "Aleluia");
-    expect(aleluia?.classList.contains("inativo")).toBe(true);
-    expect(tela.textContent).toContain("MS 66");
+  it("tocar no cartão abre e fecha os cantos do momento", () => {
+    const raiz = tela();
+    const comunhao = cartaoDe(raiz, "Comunhão");
+    expect(comunhao?.querySelector(".abrir-cantos")?.textContent).toContain("2 cantos");
+    comunhao?.click();
+    expect([...comunhao?.querySelectorAll(".cantos-etapa strong") ?? []].map((s) => s.textContent)).toEqual(["Advento na comunhão", "Zé da comunhão"]);
+    comunhao?.click();
+    expect(comunhao?.querySelector<HTMLElement>(".cantos-etapa")?.hidden).toBe(true);
+  });
+
+  it("marca no trilho os três lugares onde a coroa pode entrar", () => {
+    const marcos = [...tela().querySelectorAll(".marco .texto-marco")].map((m) => m.textContent);
+    expect(marcos).toHaveLength(3);
+    for (const texto of marcos) expect(texto).toMatch(/^Coroa do Advento:/);
+  });
+
+  it("momento sem canto no acervo avisa e não abre", () => {
+    const santo = cartaoDe(tela(), "Prefácio e Santo");
+    expect(santo?.querySelector<HTMLButtonElement>(".abrir-cantos")?.disabled).toBe(true);
   });
 });

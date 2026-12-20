@@ -238,7 +238,6 @@ body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 
 /* Caminho da missa: trilho vertical, paradas, desvios tracejados e ramos. */
 .caminho-missa { --trilho: var(--marca); }
-.seletor-dia { flex-wrap: wrap; margin-bottom: 12px; }
 .legenda-caminho { display: grid; gap: 8px; margin: 0 0 14px; font-size: .8em; color: var(--fraco); }
 .legenda-trilho { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .legenda-trilho > span { display: inline-flex; align-items: center; gap: 8px; }
@@ -279,18 +278,85 @@ body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 
 .bifurcacao { position: relative; margin: 4px 0 12px; }
 .losango { position: absolute; left: -29px; top: 4px; width: 14px; height: 14px; background: var(--fundo); border: 2px solid var(--trilho); transform: rotate(45deg); }
-.nome-bifurcacao { margin: 0 0 8px; font-size: .82em; font-weight: 600; color: var(--marca); }
-.ramos { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; padding-top: 12px; }
+.nome-bifurcacao { margin: 0 0 8px; font-size: .82em; font-weight: 600; color: var(--marca); display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.dica-ramos { font-weight: 400; font-size: .9em; color: var(--fraco); }
+/* Ramos sempre lado a lado: se não cabem, o trecho rola na horizontal. */
+.ramos { position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 12px 2px 6px; overflow-x: auto;
+  scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .ramos::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 12px; border: 2px solid var(--trilho); border-bottom: 0; border-radius: 12px 12px 0 0; opacity: .35; }
-.ramo { display: grid; align-content: start; gap: 8px; }
+.ramo { flex: 1 0 clamp(260px, calc((100% - (var(--ramos, 2) - 1) * 28px) / var(--ramos, 2)), 480px); display: grid; align-content: start; gap: 8px; scroll-snap-align: start; }
 .ramo .parada { margin: 0; }
 .ramo .ponto, .ramo .parada::before { display: none; }
 .ramo .cartao-etapa { padding: 8px 10px; }
 .nome-ramo { justify-self: center; font-size: .72em; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--suave); color: var(--marca); }
-.ramo.inativo { opacity: .4; }
-.ramo.inativo .nome-ramo::after { content: " · não neste dia"; font-weight: 400; }
-.ou { align-self: center; font-size: .75em; font-style: italic; color: var(--fraco); }
+.ou { flex: none; align-self: center; font-size: .75em; font-style: italic; color: var(--fraco); }
 .fontes-caminho { font-size: .82em; color: var(--fraco); margin-top: 14px; }
 .fontes-caminho p { margin: 0; }
 .fontes-caminho ul { margin: 4px 0 0; padding-left: 18px; }
-@media (max-width: 420px) { .ramos { grid-template-columns: 1fr; } .ramos::before { display: none; } .ou { justify-self: center; } }
+@media (max-width: 420px) { .ramo { flex-basis: 78%; } .ramos::before { left: 10%; right: 10%; } }
+
+/* Possibilidades por dia, dentro de cada parada. */
+.possibilidades { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--linha); display: grid; gap: 6px; }
+.possibilidade { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: .85em; }
+.possibilidade .nota-etapa { flex-basis: 100%; margin: 0; }
+.marca-dia { font-size: .7em; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; min-width: 5.2em; color: var(--marca); }
+.possibilidade.depende .marca-dia { color: color-mix(in srgb, var(--ouro) 80%, var(--texto)); }
+.possibilidade.nao .marca-dia { color: var(--fraco); }
+.possibilidade.nao .dia { text-decoration: line-through; text-decoration-color: var(--fraco); }
+.dias { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.dia { font-size: .78em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--linha); background: var(--fundo); }
+.dia.proximo { border-color: var(--marca); color: var(--marca); font-weight: 600; box-shadow: 0 0 0 2px color-mix(in srgb, var(--marca) 18%, transparent); }
+.legenda-trilho .dia { font-size: .9em; }
+.quando-ramo { margin: 0; font-size: .78em; color: var(--fraco); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; }
+
+/* Cantos de cada parada. */
+.cartao-etapa.tocavel { cursor: pointer; transition: border-color .15s; }
+.cartao-etapa.tocavel:hover { border-color: color-mix(in srgb, var(--marca) 45%, var(--linha)); }
+.abrir-cantos { margin-top: 8px; width: 100%; text-align: left; font-size: .85em; font-weight: 600; color: var(--marca);
+  background: var(--suave); border: 0; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.abrir-cantos:disabled { color: var(--fraco); background: transparent; border: 1px dashed var(--linha); cursor: default; font-weight: 400; }
+.cantos-etapa { margin-top: 8px; cursor: default; }
+.cantos-etapa .lista-cantos { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.cantos-etapa .cartao { padding: 8px 10px; box-shadow: none; }
+.cantos-etapa .mais { margin-top: 6px; width: 100%; font-size: .85em; }
+
+/* Coroa do Advento: lugares possíveis e marcas no trilho. */
+.lugares { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--linha); }
+.lugares .marca-dia { margin: 0 0 4px; }
+.lugares ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: .85em; }
+.lugares .fonte-etapa { display: block; margin: 0; }
+.marco { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: -2px 0 10px;
+  padding: 5px 10px; border: 1px dashed var(--cor-advento, #6b3a8e); border-radius: 999px; font-size: .8em;
+  color: color-mix(in srgb, #6b3a8e 75%, var(--texto)); background: color-mix(in srgb, #6b3a8e 8%, transparent); }
+.marco .fonte-etapa { margin: 0; }
+.ponto-marco { position: absolute; left: -26px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 2px; transform: rotate(45deg); background: #6b3a8e; box-shadow: 0 0 0 3px var(--fundo); }
+
+/* Falas: diálogo como nos folhetos (P. padre, T. todos), alternativas lado a lado. */
+.falas { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--linha); display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; cursor: text; }
+/* min-width 0: sem isso a fileira de alternativas alarga o cartão além da tela. */
+.cartao-etapa, .ramo, .alternativas-falas { min-width: 0; }
+.falas > .marca-dia { margin: 0 0 2px; }
+.fala { margin: 0; display: flex; gap: 6px; font-size: .86em; line-height: 1.35; }
+.quem { flex: none; display: inline-grid; place-items: center; min-width: 1.9em; height: 1.45em; border-radius: 6px;
+  font-size: .78em; font-weight: 700; background: var(--suave); color: var(--marca); }
+.quem-povo, .fala-povo .quem { background: color-mix(in srgb, var(--ouro) 22%, transparent); color: color-mix(in srgb, var(--ouro) 75%, var(--texto)); }
+.quem-leitor, .fala-leitor .quem, .fala-ministro .quem { background: transparent; border: 1px solid var(--linha); color: var(--fraco); }
+.fala-povo .texto-fala { font-weight: 600; }
+.fala-rubrica { font-size: .78em; font-style: italic; color: color-mix(in srgb, #b0413e 80%, var(--texto)); }
+.alternativas-falas { margin: 4px 0; }
+.rotulo-alternativas { margin: 0 0 4px; font-size: .74em; font-weight: 600; color: var(--marca); }
+.opcoes-falas { display: flex; align-items: stretch; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; scrollbar-width: thin; }
+.opcao-fala { flex: 1 0 min(230px, 80%); display: grid; align-content: start; gap: 3px; padding: 6px 8px; scroll-snap-align: start;
+  border: 1px solid var(--linha); border-radius: 10px; background: var(--fundo); }
+.opcao-fala .fonte-etapa { margin: 2px 0 0; }
+.nome-opcao { justify-self: start; font-size: .7em; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--fraco); }
+.legenda-trilho .quem { font-size: .9em; }
+
+/* Estudar: os ramos se abrem para o lado, então a página usa a tela toda.
+   Só o texto corrido fica estreito, para a leitura não cansar. */
+.pagina.estudo { max-width: 1600px; }
+.pagina.estudo > :not(.caminho-missa) { max-width: 820px; }
+.trilho > .parada > .cartao-etapa { max-width: 1040px; }
+.trilho > .marco { max-width: 760px; }
+/* Com 4 ramos de 260px cabendo lado a lado, não há o que deslizar. */
+@media (min-width: 1200px) { .deslize { display: none; } }

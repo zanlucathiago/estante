@@ -1,85 +1,136 @@
+import type { Canto } from "./chordpro";
 import { el } from "./dom";
 import {
-  AVISOS_DO_TEMPO, PAPEIS, ROTEIRO, TIPOS_DE_DIA, ehBifurcacao, papeisNoDia, situacaoNaVisao,
-  type Bifurcacao, type Caminho, type Etapa, type NoDoRoteiro, type Papel, type ParteDoRoteiro, type TipoDeDia, type Visao,
+  COROA, MUSICA_POR_TEMPO, PAPEIS, ROTEIRO, TIPOS_DE_DIA, diasDoCaminho, ehBifurcacao, ehMarco, estadoGeral, gruposPorDia,
+  type Bifurcacao, type Caminho, type Etapa, type GrupoDeDias, type Lugar, type Marco, type NoDoRoteiro, type Papel, type ParteDoRoteiro, type TipoDeDia,
 } from "./roteiro-missa";
+import { cantosDaEtapa } from "./cantos-da-etapa";
+import { dialogo, fontesDasFalas } from "./tela-falas";
 
 /**
- * O caminho da missa desenhado como um trilho: cada etapa é uma parada,
- * as escolhas se abrem em ramos ("ou") e as etapas que podem faltar ganham
- * um desvio tracejado. Cada parada mostra o que os músicos fazem.
+ * O caminho da missa desenhado como um trilho. As possibilidades estão no
+ * próprio desenho: ramos com "ou" para as escolhas e, em cada parada, em
+ * que dias ela acontece, varia ou é pulada. Tocar numa parada abre os
+ * cantos do acervo que servem àquele momento.
  */
+
+export interface OpcoesDoCaminho {
+  cantos: readonly Canto[];
+  /** Tipo da próxima celebração: aparece marcado como "próxima". */
+  destaque: TipoDeDia;
+  /** Tempo litúrgico da próxima celebração: seus cantos vêm primeiro. */
+  tempo: string;
+}
 
 const FONTES: ReadonlyArray<readonly [string, string]> = [
   ["IGMR, tradução brasileira (2002)", "https://arquidiocesedegoiania.org.br/wp-content/uploads/2025/02/instrucao-geral-do-missal-romano-0393222.pdf"],
   ["Musicam Sacram, 1967 (MS)", "https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_instr_19670305_musicam-sacram_en.html"],
+  ["Livro de Bênçãos (EUA), n. 1509-1520: coroa do Advento", "https://www.catholicculture.org/culture/liturgicalyear/prayers/view.cfm?id=729"],
+  ["Diretório sobre a Piedade Popular e a Liturgia, n. 98", "https://www.vatican.va/roman_curia/congregations/ccdds/documents/rc_con_ccdds_doc_20020513_vers-direttorio_en.html"],
+  ["Folheto da Arq. de Brasília, 4º Dom. do Advento 2025", "https://arqbrasilia.com.br/wp-content/uploads/2025/12/04.-QUARTO-DOM-ADVENTO-1.pdf"],
+  ["Folheto Comunhão e Participação (Goiânia), 21/12/2025", "https://arquidiocesedegoiania.org.br/wp-content/uploads/2025/11/04_4o_D._ADVENTO_Ano_A_n._2432_21-dez-25.pdf"],
   ["CNBB Estudos 79, n. 214-232 (no curso de canto de Goiânia)", "https://arquidiocesedegoiania.org.br/wp-content/uploads/2025/02/49%C2%BA-curso-de-canto-liturgico-nov-2022-0064577.pdf"],
 ];
 
-function chipDePapel(papel: Papel): HTMLElement {
-  return el("span", `papel papel-${papel}`, PAPEIS[papel]);
+const MARCAS: Readonly<Record<GrupoDeDias["estado"], string>> = { sempre: "acontece", depende: "pode variar", nao: "pula" };
+
+const chipDePapel = (papel: Papel): HTMLElement => el("span", `papel papel-${papel}`, PAPEIS[papel]);
+
+function chipsDeDias(dias: readonly TipoDeDia[], destaque: TipoDeDia): HTMLElement {
+  return el("span", "dias", ...dias.map((d) => el("span", d === destaque ? "dia proximo" : "dia", TIPOS_DE_DIA[d])));
 }
 
-function papeisDaEtapa(etapa: Etapa, visao: Visao): HTMLElement {
-  const papeis = papeisNoDia(etapa, visao);
-  if (papeis.length === 0) return el("div", "papeis", el("span", "papel papel-nenhum", "Sem música"));
-  return el("div", "papeis", ...papeis.map(chipDePapel));
+function possibilidades(etapa: Etapa, destaque: TipoDeDia): HTMLElement | undefined {
+  const grupos = gruposPorDia(etapa);
+  const [unico] = grupos;
+  if (grupos.length === 1 && unico) return unico.nota ? el("p", "nota-etapa", unico.nota) : undefined;
+  return el("ul", "possibilidades", ...grupos.map((g) =>
+    el("li", `possibilidade ${g.estado}`, el("span", "marca-dia", MARCAS[g.estado]), chipsDeDias(g.dias, destaque),
+      ...(g.nota ? [el("span", "nota-etapa", g.nota)] : []))));
 }
 
-const semSoloNoTempo = (etapa: Etapa, visao: Visao): boolean =>
-  etapa.papeis.includes("solo") && !papeisNoDia(etapa, visao).includes("solo");
+function listaDeLugares(lugares: readonly Lugar[]): HTMLElement {
+  return el("div", "lugares", el("p", "marca-dia", "Onde entra"), el("ul", "", ...lugares.map((l) =>
+    el("li", "", el("strong", "", l.quando), ` ${l.onde} `, el("span", "fonte-etapa", l.fonte)))));
+}
 
-function parada(etapa: Etapa, visao: Visao): HTMLElement {
-  const [estado, nota] = situacaoNaVisao(etapa, visao);
+function marco(no: Marco): HTMLElement {
+  return el("div", "marco", el("span", "ponto-marco"), el("span", "texto-marco", no.marco), el("span", "fonte-etapa", no.fonte));
+}
+
+function papeis(etapa: Etapa): HTMLElement {
+  if (etapa.papeis.length === 0) return el("div", "papeis", el("span", "papel papel-nenhum", "Sem música"));
+  return el("div", "papeis", ...etapa.papeis.map(chipDePapel));
+}
+
+function parada(etapa: Etapa, opcoes: OpcoesDoCaminho): HTMLElement {
+  const estado = estadoGeral(etapa);
   const cabeca = el("h4", "", etapa.nome);
-  if (estado !== "sempre") cabeca.append(el("span", `selo selo-${estado}`, estado === "nao" ? "não neste dia" : "pode variar"));
-  const cartao = el("article", "cartao-etapa", cabeca);
-  if (nota) cartao.append(el("p", "nota-etapa", nota));
-  if (estado !== "nao") cartao.append(papeisDaEtapa(etapa, visao), el("p", "musica-etapa", etapa.musica));
-  if (estado !== "nao" && semSoloNoTempo(etapa, visao)) cartao.append(el("p", "nota-etapa", "Neste tempo, sem instrumental solo (MS 66)."));
-  cartao.append(el("p", "fonte-etapa", etapa.fontes));
+  if (estado !== "sempre") cabeca.append(el("span", "selo selo-depende", "varia"));
+  const variacoes = possibilidades(etapa, opcoes.destaque);
+  const cartao = el("article", "cartao-etapa", cabeca, papeis(etapa), el("p", "musica-etapa", etapa.musica),
+    ...(variacoes ? [variacoes] : []), ...(etapa.lugares ? [listaDeLugares(etapa.lugares)] : []),
+    ...(etapa.falas ? [dialogo(etapa.falas)] : []), el("p", "fonte-etapa", etapa.fontes));
+  if (etapa.momentos.length > 0) cartao.append(...cantosDaEtapa(etapa, cartao, opcoes));
   return el("div", `parada ${estado}`, el("span", "ponto"), cartao);
 }
 
-function ramo(caminho: Caminho, visao: Visao): HTMLElement {
-  const ativo = visao === "todos" || caminho.vale(visao);
-  const etapas = caminho.etapas.map((e) => parada(e, visao));
-  return el("div", ativo ? "ramo" : "ramo inativo", el("span", "nome-ramo", caminho.nome), ...etapas);
+function quandoVale(caminho: Caminho, destaque: TipoDeDia): HTMLElement | undefined {
+  const dias = diasDoCaminho(caminho);
+  if (dias.length === Object.keys(TIPOS_DE_DIA).length) return undefined;
+  return el("p", "quando-ramo", "Só em: ", chipsDeDias(dias, destaque));
 }
 
-function bifurcacao(no: Bifurcacao, visao: Visao): HTMLElement {
-  const ramos = el("div", "ramos", ...no.caminhos.flatMap((c, i) => i === 0 ? [ramo(c, visao)] : [el("span", "ou", "ou"), ramo(c, visao)]));
-  return el("div", "bifurcacao", el("span", "losango"), el("p", "nome-bifurcacao", no.nome), ramos);
+function ramo(caminho: Caminho, opcoes: OpcoesDoCaminho): HTMLElement {
+  const quando = quandoVale(caminho, opcoes.destaque);
+  return el("div", "ramo", el("span", "nome-ramo", caminho.nome), ...(quando ? [quando] : []),
+    ...caminho.etapas.map((e) => parada(e, opcoes)));
 }
 
-const desenharNo = (no: NoDoRoteiro, visao: Visao): HTMLElement => ehBifurcacao(no) ? bifurcacao(no, visao) : parada(no, visao);
-
-function trechoDaParte(parte: ParteDoRoteiro, visao: Visao): HTMLElement[] {
-  const titulo = el("div", "estacao-parte", el("span", "ponto-parte"), el("strong", "", parte.nome), el("span", "fonte-etapa", parte.ref));
-  return [titulo, ...parte.nos.map((no) => desenharNo(no, visao))];
+function bifurcacao(no: Bifurcacao, opcoes: OpcoesDoCaminho): HTMLElement {
+  const ramos = no.caminhos.flatMap((c, i) => i === 0 ? [ramo(c, opcoes)] : [el("span", "ou", "ou"), ramo(c, opcoes)]);
+  const caixa = el("div", "ramos", ...ramos);
+  caixa.style.setProperty("--ramos", String(no.caminhos.length));
+  const titulo = el("p", "nome-bifurcacao", no.nome, el("span", "dica-ramos", `${no.caminhos.length} caminhos`, el("span", "deslize", ", deslize →")));
+  return el("div", "bifurcacao", el("span", "losango"), titulo, caixa);
 }
 
-function seletor(visao: Visao, aoTrocar: (nova: Visao) => void): HTMLElement {
-  const opcoes: ReadonlyArray<readonly [Visao, string]> = [["todos", "Todas as possibilidades"], ...(Object.entries(TIPOS_DE_DIA) as [TipoDeDia, string][])];
-  return el("div", "linha-filtro seletor-dia", ...opcoes.map(([chave, rotulo]) => {
-    const b = el("button", chave === visao ? "chip ativo" : "chip", rotulo);
-    b.type = "button";
-    b.setAttribute("aria-pressed", String(chave === visao));
-    b.addEventListener("click", () => aoTrocar(chave));
-    return b;
-  }));
+function desenharNo(no: NoDoRoteiro, opcoes: OpcoesDoCaminho): HTMLElement {
+  if (ehMarco(no)) return marco(no);
+  return ehBifurcacao(no) ? bifurcacao(no, opcoes) : parada(no, opcoes);
+}
+
+function estacao(nome: string, ref = "", classe = ""): HTMLElement {
+  return el("div", `estacao-parte ${classe}`.trim(), el("span", "ponto-parte"), el("strong", "", nome), ...(ref ? [el("span", "fonte-etapa", ref)] : []));
+}
+
+function trechoDaParte(parte: ParteDoRoteiro, opcoes: OpcoesDoCaminho): HTMLElement[] {
+  return [estacao(parte.nome, parte.ref), ...parte.nos.map((no) => desenharNo(no, opcoes))];
+}
+
+/** Primeira parada: o que o tempo litúrgico muda na música da missa inteira. */
+function paradaDoTempo(destaque: TipoDeDia): HTMLElement {
+  const linhas = MUSICA_POR_TEMPO.map(([dia, texto]) =>
+    el("li", "possibilidade depende", chipsDeDias([dia], destaque), el("span", "nota-etapa", texto)));
+  const cartao = el("article", "cartao-etapa", el("h4", "", "O tempo muda a música"),
+    el("ul", "possibilidades", ...linhas), el("p", "fonte-etapa", "IGMR 64, 313; MS 66"));
+  return el("div", "parada", el("span", "ponto"), cartao);
 }
 
 function legenda(): HTMLElement {
-  const linhas = el("div", "legenda-trilho",
-    el("span", "", el("span", "ponto exemplo"), "sempre acontece"),
-    el("span", "", el("span", "ponto exemplo depende"), "pode variar ou ser pulado"),
-    el("span", "", el("span", "losango exemplo"), "escolha entre caminhos"));
-  return el("div", "legenda-caminho", linhas, el("div", "papeis", ...(Object.keys(PAPEIS) as Papel[]).map(chipDePapel)));
+  return el("div", "legenda-caminho",
+    el("div", "legenda-trilho",
+      el("span", "", el("span", "ponto exemplo"), "sempre acontece"),
+      el("span", "", el("span", "ponto exemplo depende"), "varia conforme o dia"),
+      el("span", "", el("span", "losango exemplo"), "escolha entre caminhos"),
+      el("span", "", el("span", "dia proximo", "próxima"), "próxima celebração"),
+      el("span", "", el("span", "quem", "P."), "padre"), el("span", "", el("span", "quem quem-povo", "T."), "todos"),
+      el("span", "", el("span", "quem quem-leitor", "L."), "leitor ou cantor")),
+    el("div", "papeis", ...(Object.keys(PAPEIS) as Papel[]).map(chipDePapel)));
 }
 
 function rodape(): HTMLElement {
-  const links = FONTES.map(([nome, endereco]) => {
+  const links = [...FONTES, ...fontesDasFalas()].map(([nome, endereco]) => {
     const a = el("a", "", nome);
     a.href = endereco;
     a.target = "_blank";
@@ -90,17 +141,11 @@ function rodape(): HTMLElement {
 }
 
 /**
- * Caminho da missa interativo. Ex.: `caminhoDaMissa("adv")` abre no
- * domingo do Advento; `caminhoDaMissa("todos")` mostra todas as variações.
+ * Caminho da missa com todas as possibilidades no desenho.
+ * Ex.: `caminhoDaMissa({ cantos, destaque: "adv", tempo: "advento" })`.
  */
-export function caminhoDaMissa(inicial: Visao): HTMLElement {
-  const caixa = el("section", "caminho-missa");
-  const desenhar = (visao: Visao): void => {
-    const aviso = visao === "todos" ? undefined : AVISOS_DO_TEMPO[visao];
-    const trilho = el("div", "trilho", ...ROTEIRO.flatMap((parte) => trechoDaParte(parte, visao)),
-      el("div", "estacao-parte fim", el("span", "ponto-parte"), el("strong", "", "Ide em paz")));
-    caixa.replaceChildren(seletor(visao, desenhar), legenda(), ...(aviso ? [el("p", "nota", aviso)] : []), trilho, rodape());
-  };
-  desenhar(inicial);
-  return caixa;
+export function caminhoDaMissa(opcoes: OpcoesDoCaminho): HTMLElement {
+  const trilho = el("div", "trilho", estacao("Antes de começar"), paradaDoTempo(opcoes.destaque), parada(COROA, opcoes),
+    ...ROTEIRO.flatMap((parte) => trechoDaParte(parte, opcoes)), estacao("Ide em paz", "", "fim"));
+  return el("section", "caminho-missa", legenda(), trilho, rodape());
 }

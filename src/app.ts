@@ -80,7 +80,7 @@ export class App {
     if (tela === "canto" && canto) return telaDoCanto(canto, prefs, () => this.desenhar(), tocador, { anexos, melodia: tocador });
     if (tela === "cantos") return telaDeCantos([...acervo.cantos.values()], this.filtro);
     if (tela === "montar") return this.montar(missa);
-    if (tela === "estudar") return telaEstudo(this.hoje());
+    if (tela === "estudar") return telaEstudo(this.hoje(), [...acervo.cantos.values()]);
     if (tela === "afinador") return this.afinar();
     return telaInicial({ ...acervo, missas: this.missas() }, this.hoje());
   }
