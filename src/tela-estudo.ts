@@ -1,0 +1,82 @@
+import { diaLiturgico, tituloDoDia } from "./calendario";
+import { el } from "./dom";
+import { MOMENTOS, REFERENCIAS, type Funcao, type Parte } from "./estrutura-missa";
+
+/**
+ * Estudar a missa: cada parte em ordem, o sentido, a regra e de onde vem.
+ * O texto resume docs/01-missa-e-cantos.md e docs/02-normas-para-musicos.md.
+ */
+
+const FUNCOES: Readonly<Record<Funcao, string>> = {
+  rito: "O canto é o rito: texto fixo",
+  acompanha: "O canto acompanha uma ação",
+  resposta: "Resposta do povo",
+  opcional: "Opcional ou costume",
+};
+
+const PARTES: readonly Parte[] = ["Ritos iniciais", "Liturgia da Palavra", "Liturgia eucarística", "Ritos finais"];
+
+const CORES: ReadonlyArray<readonly [string, string]> = [
+  ["roxo", "Advento e Quaresma: espera e conversão"],
+  ["rosa", "Pode ser usado no 3º do Advento (Gaudete) e no 4º da Quaresma (Laetare)"],
+  ["branco", "Natal, Páscoa, festas do Senhor, de Maria e dos santos não mártires"],
+  ["vermelho", "Domingo de Ramos, Sexta-feira Santa, Pentecostes, apóstolos e mártires"],
+  ["verde", "Tempo Comum"],
+];
+
+const PRIORIDADE = [
+  "1º Diálogos com o padre, aclamações, Santo e Pai-nosso",
+  "2º Senhor (Kyrie), Glória, Cordeiro de Deus e Creio",
+  "3º Entrada, ofertório e comunhão",
+];
+
+const FILTRO = [
+  "Serve àquele momento do rito?",
+  "O texto é bíblico ou inspirado na Bíblia, e é oração?",
+  "Combina com o tempo e com as leituras (a comunhão, com o Evangelho)?",
+  "Se é parte fixa (Glória, Santo…), usa o texto oficial?",
+  "O povo consegue cantar neste tom?",
+];
+
+function link(texto: string, endereco: string): HTMLAnchorElement {
+  const a = el("a", "", texto);
+  a.href = endereco;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
+}
+
+function parteDaMissa(parte: Parte): HTMLElement {
+  const momentos = MOMENTOS.filter((m) => m.parte === parte).map((m) =>
+    el("li", "momento-estudo",
+      el("strong", "", m.nome), el("span", `funcao funcao-${m.funcao}`, FUNCOES[m.funcao]),
+      el("p", "", m.sentido), el("p", "regra", `${m.regra} (${m.ref})`)));
+  return el("section", "parte-estudo", el("h2", "", parte), el("ol", "", ...momentos));
+}
+
+function lista(classe: string, itens: readonly string[]): HTMLElement {
+  return el("ul", classe, ...itens.map((texto) => el("li", "", texto)));
+}
+
+/** Tela de estudo. Ex.: `telaEstudo("2026-12-19")`. */
+export function telaEstudo(hoje: string): HTMLElement {
+  const dia = diaLiturgico(hoje);
+  const cores = CORES.map(([cor, texto]) => el("li", `liturgia cor-${cor}`, el("span", "bolinha"), el("strong", "", cor), ` ${texto}`));
+  const fontes = Object.entries(REFERENCIAS).map(([sigla, endereco]) => el("li", "", link(sigla, endereco)));
+  return el("main", "pagina estudo",
+    el("header", "cabecalho-tela", el("h1", "", "Estudar a missa"),
+      el("p", "detalhe", "Cada parte na ordem em que acontece, o que significa e o que a Igreja pede de quem canta. Os números são da Instrução Geral sobre o Missal Romano (IGMR).")),
+    el("p", `liturgia cor-${dia.cor}`, el("span", "bolinha"), `Próxima celebração: ${tituloDoDia(dia)} · ${dia.cor}`),
+    ...PARTES.map(parteDaMissa),
+    el("h2", "", "O que cantar primeiro"),
+    el("p", "", "Se a equipe só consegue cantar algumas partes, a Igreja põe nesta ordem (Musicam Sacram 28-31):"),
+    lista("prioridade", PRIORIDADE),
+    el("h2", "", "Filtro para escolher um canto"),
+    el("p", "detalhe", "Resumo dos critérios da CNBB (Estudos 79) citados pela Arquidiocese de Goiânia."),
+    lista("checklist", FILTRO),
+    el("h2", "", "Cores litúrgicas (IGMR 346)"),
+    el("ul", "cores", ...cores),
+    el("h2", "", "Documentos"),
+    el("ul", "", ...fontes),
+    el("p", "detalhe", "Mais detalhes em docs/01-missa-e-cantos.md, docs/02-normas-para-musicos.md e docs/03-plano-de-estudo.md."));
+}

@@ -17,7 +17,27 @@ Um arquivo `.cho` por canto, em [ChordPro](https://www.chordpro.org/): texto sim
     [G]Primeira linha do re[D]frão
     {end_of_chorus}
 
-O nome do arquivo, sem `.cho`, é o identificador usado nos roteiros. Roteiros de exemplo ficam em `missas/`; os da sua paróquia, em `missas/privado/`, fora do git.
+Outros metadados opcionais (podem se repetir):
+
+| Metadado | Exemplo | O que faz |
+|---|---|---|
+| `audio` | `{meta: audio n082.mp3}` ou URL do YouTube | Player na página do canto. Arquivo fica ao lado do `.cho` |
+| `partitura` | `{meta: partitura a041.pdf}` ou imagem | Mostra a partitura (PDF ou imagem) |
+| `link` | `{meta: link https://...}` | Página do hinário, da cifra ou do Hinário Virtual |
+| `origem` | `{meta: origem Rosangela, equipe}` | Marca o canto como da equipe (filtro "Só da equipe") |
+| `rubrica` | `{meta: rubrica Canto de Abertura: 1º e 2º domingos}` | Indicação do hinário |
+
+Melodia em [ABC](https://abcnotation.com/wiki/abc:standard:v2.1), desenhada em partitura e tocada no aparelho (sem internet), no tom escolhido:
+
+    {start_of_abc}
+    X:1
+    M:4/4
+    L:1/8
+    K:Em
+    E | G B B B A c B A |
+    {end_of_abc}
+
+Os `.cho` podem ficar em subpastas (`acervo/privado/equipe/`, `acervo/privado/toledo/`). O nome do arquivo, sem `.cho`, é o identificador usado nos roteiros. Roteiros de exemplo ficam em `missas/`; os da sua paróquia, em `missas/privado/`, fora do git.
 
 ## Direitos autorais
 
@@ -28,6 +48,17 @@ Letra, melodia e arranjo são protegidos até 70 anos após a morte do autor, e 
 - `npm run build` embute **as duas pastas**. O site público é gerado só pelo GitHub Actions, onde `acervo/privado/` não existe; nunca publique um `dist/` gerado no seu computador.
 - `npm run celular` e `npm run android` levam os seus cantos privados para `privado/`, fora do git. Use só no seu aparelho.
 - Para uso da equipe, pergunte à paróquia que hinários e licenças ela tem.
+
+## O que já está no acervo privado
+
+| Pasta | Cantos | Origem |
+|---|---|---|
+| `acervo/privado/equipe/` | 10 | Mensagens da Rosangela (13/12/2026). Originais intocados em `privado/originais/` |
+| `acervo/privado/toledo/` | 523 | Hinário Litúrgico Cifrado da Diocese de Toledo (2013), convertido do PDF por `privado/importacao/` |
+
+Os cantos de Toledo vieram com letra, cifra, momento, tempo litúrgico e link para a página do PDF. A conversão é automática: confira a posição dos acordes antes de tocar.
+
+O [Hinário Virtual](https://www.hinariovirtual.com.br/) (que a equipe usa, com códigos como A035 e N082) cobra R$ 24,99/ano ou R$ 5/mês (preços vistos em 19/12/2026) e libera cifra, partitura e áudio de cada canto.
 
 ## Onde procurar
 

@@ -9,6 +9,10 @@ Site: [estante.thiagozanluca.com](https://estante.thiagozanluca.com)
 - **Modo missa:** tela cheia, um momento por vez. Um botão (ou Espaço, ou pedal Bluetooth) rola a letra e, no fim, passa ao próximo canto. A tela não apaga.
 - **Tom e instrumento:** transpõe a cifra, mostra o formato com capo no violão e só a nota do baixo para o baixista.
 - **Ouvir para estudar:** toque num acorde para ouvi-lo. "Dar o tom" toca o acorde do tom e, quando a partitura informa, a primeira nota da voz. No modo missa nada soa.
+- **Montar a missa:** escolha a data; o app mostra o dia litúrgico (tempo, Ano A/B/C, cor), sugere os momentos que a liturgia pede (sem Glória nos domingos do Advento e da Quaresma) e filtra os cantos que servem a cada momento. Fica guardado no aparelho e exporta em JSON.
+- **Ouvir e ler música:** áudio e vídeo do canto, partitura em PDF ou imagem e melodia em ABC desenhada e tocada no tom escolhido.
+- **Afinador:** violão, baixo de 4 e 5 cordas, cavaquinho e ukulele, pelo microfone, com notas de referência.
+- **Estudar a missa:** cada parte, o sentido e a regra, com os números da IGMR.
 - **Sem internet:** o site fica guardado no aparelho depois da primeira visita.
 - **Papel:** imprime o roteiro inteiro, com cada canto no tom escolhido.
 - **Fundamentado:** a documentação explica cada parte da missa e o que a Igreja pede de quem canta, com as fontes.

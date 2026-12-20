@@ -11,12 +11,12 @@ Sugestão para quem está começando a servir na missa. Não é norma: ajuste ao
 
 ## Oito semanas
 
-| Semana | Foco |
-|---|---|
-| 1-2 | Um instrumento só. Santo, Cordeiro e Aleluia que a paróquia usa |
-| 3-4 | Entradas e finais limpos, acompanhar sem cobrir a voz |
-| 5-6 | Um salmo por semana: refrão e versos |
-| 7-8 | Transpor os mesmos cantos em dois tons; segundo instrumento |
+| Semana | Foco                                                            |
+| ------ | --------------------------------------------------------------- |
+| 1-2    | Um instrumento só. Santo, Cordeiro e Aleluia que a paróquia usa |
+| 3-4    | Entradas e finais limpos, acompanhar sem cobrir a voz           |
+| 5-6    | Um salmo por semana: refrão e versos                            |
+| 7-8    | Transpor os mesmos cantos em dois tons; segundo instrumento     |
 
 ## No ensaio
 

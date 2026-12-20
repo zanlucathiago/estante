@@ -8,6 +8,8 @@ export interface Missa {
   itens: ItemDeMissa[];
   /** Roteiro de demonstração: não é uma celebração, então não tem data para mostrar. */
   exemplo: boolean;
+  /** Montada no app e guardada no aparelho, não em `missas/`. */
+  local?: boolean;
 }
 
 function ehItem(valor: unknown): valor is ItemDeMissa {

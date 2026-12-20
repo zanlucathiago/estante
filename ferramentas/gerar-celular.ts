@@ -12,7 +12,8 @@ const DESTINO = resolve("privado/celular");
 const CHROME = process.env["CHROME"] ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 async function montarHtml(): Promise<string> {
-  const resultado = await build({ logLevel: "warn", build: { write: false } });
+  // Áudio e partitura embutidos: o arquivo único abre sem servidor.
+  const resultado = await build({ logLevel: "warn", build: { write: false, assetsInlineLimit: () => true } });
   const { output } = (Array.isArray(resultado) ? resultado[0] : resultado) as Rolldown.RolldownOutput;
   const texto = (extensao: string): string => output
     .filter((arquivo) => arquivo.fileName.endsWith(extensao))

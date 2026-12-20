@@ -5,6 +5,22 @@
 {meta: tempo advento}
 {meta: fonte Domínio público; cifra montada para este acervo}
 {meta: situacao conferir}
+{meta: nota_inicial E4}
+{meta: partitura https://www.mutopiaproject.org/ftp/Traditional/veniemma/veniemma-a4.pdf}
+{meta: link https://hymnary.org/tune/veni_emmanuel_helmore}
+
+# Melodia (soprano) transcrita da edição em domínio público do Mutopia Project,
+# arranjo de Thomas Helmore (1856): https://www.mutopiaproject.org/ftp/Traditional/veniemma/veniemma.ly
+{start_of_abc}
+X:1
+T:Veni Emmanuel
+M:4/4
+L:1/8
+Q:1/4=56
+K:Em
+E | G B B B A c B A | G3 A B G E G | A F E D E3 A | A E E F G2 F E |
+D3 G A B B B | A c B A G3 d | d3 B B3 B | A c B A G A B G | E G A F E D E z |]
+{end_of_abc}
 
 [Em]Veni, [G]veni, Em[Am]ma[D]nu[G]el,
 cap[Am]tivum [Em]solve [D]Isra[Em]el,

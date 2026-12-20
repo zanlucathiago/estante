@@ -25,7 +25,7 @@ Pull request com canto protegido será fechado, para proteger o projeto e quem o
     npm run dev      # app em http://localhost:5173
     npm test         # verificação de tipos e testes
 
-- TypeScript sem dependências de produção. Prefira funções pequenas, nomes em português e explícitos.
+- TypeScript com uma só dependência de produção, a [abcjs](https://github.com/paulrosen/abcjs) (MIT), para desenhar partitura. Prefira funções pequenas, nomes em português e explícitos.
 - Toda função nova ganha teste; correção de bug ganha teste que a reproduz.
 - Comente o **porquê**, não o quê.
 - O modo missa nunca pode depender de internet nem tocar som: ele é usado durante a celebração.

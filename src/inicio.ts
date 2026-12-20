@@ -1,12 +1,11 @@
 import type { Acervo } from "./acervo";
+import { diaDaSemana, diaLiturgico, somarDias, tituloDoDia } from "./calendario";
 import type { Canto } from "./chordpro";
 import { el } from "./dom";
 import type { Missa } from "./missa";
+import { cartaoDeCanto, filtrarCantos, filtroVazio } from "./tela-cantos";
 
-/** Ignora acento e maiúscula: "gloria" encontra "Glória". */
-export function normalizar(texto: string): string {
-  return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-}
+export { normalizar } from "./tela-cantos";
 
 /**
  * Missa de hoje ou a próxima; sem nenhuma futura, a mais recente. Exemplos só
@@ -54,34 +53,30 @@ function destaque(missa: Missa, cantos: ReadonlyMap<string, Canto>, hoje: string
       ancora(`#/missa/${missa.id}`, "botao", "Ver roteiro")));
 }
 
-function cartaoDeCanto(canto: Canto): HTMLLIElement {
-  const etiquetas = [canto.metadados["momento"], canto.metadados["tempo"]].filter(Boolean)
-    .map((texto) => el("span", "etiqueta", texto ?? ""));
-  const tom = el("span", canto.tom ? "tom" : "tom vazio", canto.tom || "letra");
-  return el("li", "", ancora(`#/canto/${canto.id}`, "cartao", tom,
-    el("span", "corpo", el("strong", "", canto.titulo), el("span", "etiquetas", ...etiquetas))));
-}
-
-function textoDeBusca(canto: Canto): string {
-  const letra = canto.estrofes.flatMap((e) => e.linhas.map((l) => l.map((t) => t.texto).join("")));
-  return normalizar([canto.titulo, canto.autor, ...Object.values(canto.metadados), ...letra].join(" "));
-}
-
-function buscaDeCantos(cantos: readonly Canto[]): HTMLElement[] {
-  const lista = el("ul", "cartoes");
-  const vazio = el("p", "vazio", "Nenhum canto encontrado.");
+/** Busca rápida: só mostra resultados ao digitar, e no máximo oito. */
+function buscaRapida(cantos: readonly Canto[]): HTMLElement {
   const campo = el("input", "busca");
   campo.type = "search";
-  campo.placeholder = "Buscar por título, letra, momento ou tempo";
+  campo.placeholder = `Buscar entre ${cantos.length} cantos`;
   campo.setAttribute("aria-label", "Buscar canto");
-  const filtrar = (): void => {
-    const achados = cantos.filter((canto) => textoDeBusca(canto).includes(normalizar(campo.value)));
-    lista.replaceChildren(...achados.map(cartaoDeCanto));
-    vazio.hidden = achados.length > 0;
-  };
-  campo.addEventListener("input", filtrar);
-  filtrar();
-  return [campo, lista, vazio];
+  const lista = el("ul", "cartoes");
+  const todos = ancora("#/cantos", "botao", "Ver todos os cantos, com filtros →");
+  campo.addEventListener("input", () => {
+    const achados = campo.value.trim() ? filtrarCantos(cantos, { ...filtroVazio(), busca: campo.value }) : [];
+    lista.replaceChildren(...achados.slice(0, 8).map((canto) => cartaoDeCanto(canto)));
+  });
+  return el("section", "", campo, lista, el("p", "", todos));
+}
+
+function atalho(destino: string, icone: string, titulo: string, texto: string): HTMLAnchorElement {
+  return ancora(destino, "atalho", el("span", "icone", icone), el("strong", "", titulo), el("span", "", texto));
+}
+
+function cartaoDoDomingo(hoje: string): HTMLElement {
+  const proximo = somarDias(hoje, (7 - diaDaSemana(hoje)) % 7);
+  const dia = diaLiturgico(proximo);
+  return el("p", `liturgia cor-${dia.cor}`, el("span", "bolinha"),
+    `${dia.data === hoje ? "Hoje" : "Domingo"}: ${tituloDoDia(dia)} · ${dia.cor}`);
 }
 
 /** Página inicial: a próxima missa em destaque, as demais e a busca nos cantos. */
@@ -89,11 +84,18 @@ export function telaInicial({ cantos, missas, erros }: Acervo, hoje: string): HT
   const principal = proximaMissa(missas, hoje);
   const outras = missas.filter((missa) => missa !== principal)
     .map((missa) => el("li", "", ancora(`#/missa/${missa.id}`, "cartao",
-      el("span", "corpo", el("strong", "", missa.titulo), el("span", "etiquetas", rotuloDeData(missa))))));
+      el("span", "corpo", el("strong", "", missa.titulo),
+        el("span", "etiquetas", rotuloDeData(missa), ...(missa.local ? [el("span", "etiqueta", "montada aqui")] : []))))));
   return el("main", "pagina",
     el("header", "topo", el("span", "marca", "Estante"), el("span", "lema", "Cantos e cifras para servir na missa")),
+    cartaoDoDomingo(hoje),
     ...erros.map((erro) => el("p", "nota", erro)),
     ...(principal ? [destaque(principal, cantos, hoje)] : []),
+    el("nav", "atalhos",
+      atalho("#/montar", "＋", "Montar missa", "Roteiro com os cantos de cada momento"),
+      atalho("#/cantos", "♫", "Cantos", `${cantos.size} cantos, filtros e áudio`),
+      atalho("#/afinador", "◎", "Afinador", "Violão, baixo e cavaquinho"),
+      atalho("#/estudar", "✝", "Estudar a missa", "Cada parte, com as fontes")),
     ...(outras.length ? [el("h2", "", "Outras missas"), el("ul", "cartoes", ...outras)] : []),
-    el("h2", "", "Cantos"), ...buscaDeCantos([...cantos.values()]));
+    el("h2", "", "Cantos"), buscaRapida([...cantos.values()]));
 }
