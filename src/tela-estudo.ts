@@ -1,6 +1,8 @@
 import { diaLiturgico, tituloDoDia } from "./calendario";
 import { el } from "./dom";
 import { MOMENTOS, REFERENCIAS, type Funcao, type Parte } from "./estrutura-missa";
+import { tipoDoDia } from "./roteiro-missa";
+import { roteiroDaMissa } from "./tela-roteiro";
 
 /**
  * Estudar a missa: cada parte em ordem, o sentido, a regra e de onde vem.
@@ -67,6 +69,10 @@ export function telaEstudo(hoje: string): HTMLElement {
     el("header", "cabecalho-tela", el("h1", "", "Estudar a missa"),
       el("p", "detalhe", "Cada parte na ordem em que acontece, o que significa e o que a Igreja pede de quem canta. Os números são da Instrução Geral sobre o Missal Romano (IGMR).")),
     el("p", `liturgia cor-${dia.cor}`, el("span", "bolinha"), `Próxima celebração: ${tituloDoDia(dia)} · ${dia.cor}`),
+    el("h2", "", "Roteiro do início ao fim"),
+    el("p", "detalhe", "Escolha o tipo de dia para ver o que entra e o que sai. Começa no tipo da próxima celebração. Ritos próprios (batismo, casamento, Cinzas, Tríduo) têm variações que não estão aqui."),
+    roteiroDaMissa(tipoDoDia(dia)),
+    el("h2", "", "Cada momento cantado"),
     ...PARTES.map(parteDaMissa),
     el("h2", "", "O que cantar primeiro"),
     el("p", "", "Se a equipe só consegue cantar algumas partes, a Igreja põe nesta ordem (Musicam Sacram 28-31):"),
