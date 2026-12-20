@@ -10,8 +10,8 @@ import { dialogo, fontesDasFalas } from "./tela-falas";
 /**
  * O caminho da missa desenhado como um trilho. As possibilidades estão no
  * próprio desenho: ramos com "ou" para as escolhas e, em cada parada, em
- * que dias ela acontece, varia ou é pulada. Tocar numa parada abre os
- * cantos do acervo que servem àquele momento.
+ * que dias ela acontece, varia ou é pulada. Os cartões começam fechados,
+ * só com o nome; tocar abre o resto: músicos, dias, falas e cantos.
  */
 
 export interface OpcoesDoCaminho {
@@ -63,15 +63,36 @@ function papeis(etapa: Etapa): HTMLElement {
   return el("div", "papeis", ...etapa.papeis.map(chipDePapel));
 }
 
+/**
+ * Cartão fechado que mostra só o título; tocar em qualquer parte abre, e
+ * tocar no título de novo fecha. Ex.: `cartaoRecolhivel("Creio", [], [texto])`.
+ */
+function cartaoRecolhivel(nome: string, selos: readonly HTMLElement[], conteudo: readonly HTMLElement[]): HTMLElement {
+  const cabeca = el("button", "cabeca-etapa", el("span", "nome-etapa", nome), ...selos, el("span", "seta", "▾"));
+  cabeca.type = "button";
+  const miolo = el("div", "miolo-etapa", ...conteudo);
+  const cartao = el("article", "cartao-etapa", el("h4", "", cabeca), miolo);
+  let aberto = false;
+  const mostrar = (abrir: boolean): void => {
+    aberto = abrir;
+    miolo.hidden = !abrir;
+    cartao.classList.toggle("recolhido", !abrir);
+    cabeca.setAttribute("aria-expanded", String(abrir));
+  };
+  cabeca.addEventListener("click", (evento) => { evento.stopPropagation(); mostrar(!aberto); });
+  cartao.addEventListener("click", () => { if (!aberto) mostrar(true); });
+  mostrar(false);
+  return cartao;
+}
+
 function parada(etapa: Etapa, opcoes: OpcoesDoCaminho): HTMLElement {
   const estado = estadoGeral(etapa);
-  const cabeca = el("h4", "", etapa.nome);
-  if (estado !== "sempre") cabeca.append(el("span", "selo selo-depende", "varia"));
+  const selos = estado === "sempre" ? [] : [el("span", "selo selo-depende", "varia")];
   const variacoes = possibilidades(etapa, opcoes.destaque);
-  const cartao = el("article", "cartao-etapa", cabeca, papeis(etapa), el("p", "musica-etapa", etapa.musica),
+  const cartao = cartaoRecolhivel(etapa.nome, selos, [papeis(etapa), el("p", "musica-etapa", etapa.musica),
     ...(variacoes ? [variacoes] : []), ...(etapa.lugares ? [listaDeLugares(etapa.lugares)] : []),
-    ...(etapa.falas ? [dialogo(etapa.falas)] : []), el("p", "fonte-etapa", etapa.fontes));
-  if (etapa.momentos.length > 0) cartao.append(...cantosDaEtapa(etapa, cartao, opcoes));
+    ...(etapa.falas ? [dialogo(etapa.falas)] : []), el("p", "fonte-etapa", etapa.fontes),
+    ...(etapa.momentos.length > 0 ? [cantosDaEtapa(etapa, opcoes)] : [])]);
   return el("div", `parada ${estado}`, el("span", "ponto"), cartao);
 }
 
@@ -112,8 +133,8 @@ function trechoDaParte(parte: ParteDoRoteiro, opcoes: OpcoesDoCaminho): HTMLElem
 function paradaDoTempo(destaque: TipoDeDia): HTMLElement {
   const linhas = MUSICA_POR_TEMPO.map(([dia, texto]) =>
     el("li", "possibilidade depende", chipsDeDias([dia], destaque), el("span", "nota-etapa", texto)));
-  const cartao = el("article", "cartao-etapa", el("h4", "", "O tempo muda a música"),
-    el("ul", "possibilidades", ...linhas), el("p", "fonte-etapa", "IGMR 64, 313; MS 66"));
+  const cartao = cartaoRecolhivel("O tempo muda a música", [],
+    [el("ul", "possibilidades", ...linhas), el("p", "fonte-etapa", "IGMR 64, 313; MS 66")]);
   return el("div", "parada", el("span", "ponto"), cartao);
 }
 

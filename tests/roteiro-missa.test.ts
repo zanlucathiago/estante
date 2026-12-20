@@ -75,7 +75,7 @@ describe("caminho da missa: dados", () => {
 describe("caminho da missa: tela", () => {
   const tela = (): HTMLElement => caminhoDaMissa({ cantos: ACERVO_DE_TESTE, destaque: "adv", tempo: "advento" });
   const cartaoDe = (raiz: HTMLElement, nome: string): HTMLElement | undefined =>
-    [...raiz.querySelectorAll<HTMLElement>(".cartao-etapa")].find((c) => c.querySelector("h4")?.firstChild?.textContent === nome);
+    [...raiz.querySelectorAll<HTMLElement>(".cartao-etapa")].find((c) => c.querySelector(".nome-etapa")?.textContent === nome);
 
   it("não tem filtro: as possibilidades estão nas paradas, com a próxima celebração marcada", () => {
     const raiz = tela();
@@ -86,13 +86,28 @@ describe("caminho da missa: tela", () => {
     expect(raiz.textContent).toContain("MS 66");
   });
 
-  it("tocar no cartão abre e fecha os cantos do momento", () => {
+  it("todo cartão começa fechado; tocar abre, e tocar no título fecha", () => {
     const raiz = tela();
-    const comunhao = cartaoDe(raiz, "Comunhão");
-    expect(comunhao?.querySelector(".abrir-cantos")?.textContent).toContain("2 cantos");
-    comunhao?.click();
+    const miolos = [...raiz.querySelectorAll<HTMLElement>(".miolo-etapa")];
+    expect(miolos.length).toBeGreaterThan(30);
+    expect(miolos.every((m) => m.hidden)).toBe(true);
+    const creio = cartaoDe(raiz, "Creio");
+    creio?.querySelector<HTMLElement>(".musica-etapa")?.click();
+    expect(creio?.querySelector<HTMLElement>(".miolo-etapa")?.hidden).toBe(false);
+    creio?.querySelector<HTMLElement>(".falas")?.click();
+    expect(creio?.querySelector<HTMLElement>(".miolo-etapa")?.hidden).toBe(false);
+    creio?.querySelector<HTMLElement>(".cabeca-etapa")?.click();
+    expect(creio?.querySelector<HTMLElement>(".miolo-etapa")?.hidden).toBe(true);
+    expect(creio?.querySelector(".cabeca-etapa")?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("o botão de cantos abre e fecha a lista do momento", () => {
+    const comunhao = cartaoDe(tela(), "Comunhão");
+    const botao = comunhao?.querySelector<HTMLButtonElement>(".abrir-cantos");
+    expect(botao?.textContent).toContain("2 cantos");
+    botao?.click();
     expect([...comunhao?.querySelectorAll(".cantos-etapa strong") ?? []].map((s) => s.textContent)).toEqual(["Advento na comunhão", "Zé da comunhão"]);
-    comunhao?.click();
+    botao?.click();
     expect(comunhao?.querySelector<HTMLElement>(".cantos-etapa")?.hidden).toBe(true);
   });
 

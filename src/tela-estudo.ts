@@ -71,7 +71,7 @@ export function telaEstudo(hoje: string, cantos: readonly Canto[] = []): HTMLEle
       el("p", "detalhe", "Cada parte na ordem em que acontece, o que significa e o que a Igreja pede de quem canta. Os números são da Instrução Geral sobre o Missal Romano (IGMR).")),
     el("p", `liturgia cor-${dia.cor}`, el("span", "bolinha"), `Próxima celebração: ${tituloDoDia(dia)} · ${dia.cor}`),
     el("h2", "", "O caminho da missa"),
-    el("p", "detalhe", "Cada parada mostra o que os músicos fazem. O coro e os instrumentistas têm função litúrgica própria: cantar o que lhes cabe e ajudar o povo a cantar (IGMR 103-104; CNBB Estudos 79, n. 215). Em cada parada estão os dias em que ela acontece, varia ou é pulada; a próxima celebração aparece marcada. Toque numa parada para ver os cantos do acervo que servem a ela. Batismo, casamento, Cinzas e Tríduo têm ritos próprios que não estão aqui."),
+    el("p", "detalhe", "Cada parada mostra o que os músicos fazem. O coro e os instrumentistas têm função litúrgica própria: cantar o que lhes cabe e ajudar o povo a cantar (IGMR 103-104; CNBB Estudos 79, n. 215). Em cada parada estão os dias em que ela acontece, varia ou é pulada; a próxima celebração aparece marcada. As paradas começam fechadas: toque numa para abrir o que os músicos fazem, o que se diz e os cantos do acervo que servem a ela. Batismo, casamento, Cinzas e Tríduo têm ritos próprios que não estão aqui."),
     caminhoDaMissa({ cantos, destaque: tipoDoDia(dia), tempo: dia.tempo }),
     el("h2", "", "Cada momento cantado"),
     ...PARTES.map(parteDaMissa),

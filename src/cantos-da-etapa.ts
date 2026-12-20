@@ -5,7 +5,7 @@ import { cartaoDeCanto, doTempo, servePara } from "./tela-cantos";
 
 /**
  * Os cantos do acervo que servem a uma parada do caminho da missa, abertos
- * ao tocar no cartão. Os do tempo da próxima celebração vêm primeiro.
+ * pelo botão dentro do cartão. Os do tempo da próxima celebração vêm primeiro.
  */
 
 const POR_VEZ = 10;
@@ -36,7 +36,7 @@ function listaPaginada(cantos: readonly Canto[]): HTMLElement {
     if (faltam <= 0) return;
     const mais = el("button", "mais", `Mostrar mais ${Math.min(faltam, POR_VEZ)} de ${faltam}`);
     mais.type = "button";
-    mais.addEventListener("click", (evento) => { evento.stopPropagation(); mostrarMais(); });
+    mais.addEventListener("click", mostrarMais);
     caixa.append(mais);
   };
   mostrarMais();
@@ -50,29 +50,23 @@ function rotulo(total: number, aberto: boolean): string {
 }
 
 /**
- * Botão e lista que abrem ao tocar no cartão. Devolve os elementos para
- * acrescentar ao cartão; a lista só é montada na primeira abertura.
+ * Botão que abre e fecha os cantos da etapa; a lista só é montada na
+ * primeira abertura. Ex.: `miolo.append(cantosDaEtapa(comunhao, opcoes))`.
  */
-export function cantosDaEtapa(etapa: Etapa, cartao: HTMLElement, opcoes: OpcoesDosCantos): HTMLElement[] {
+export function cantosDaEtapa(etapa: Etapa, opcoes: OpcoesDosCantos): HTMLElement {
   const cantos = cantosParaEtapa(etapa, opcoes.cantos, opcoes.tempo);
   const botao = el("button", "abrir-cantos", rotulo(cantos.length, false));
+  const caixa = el("div", "cantos-da-parada", botao);
   botao.type = "button";
   botao.disabled = cantos.length === 0;
   botao.setAttribute("aria-expanded", "false");
-  if (cantos.length === 0) return [botao];
-  cartao.classList.add("tocavel");
   let lista: HTMLElement | undefined;
-  const alternar = (): void => {
+  botao.addEventListener("click", () => {
     const abrir = botao.getAttribute("aria-expanded") !== "true";
-    lista ??= cartao.appendChild(listaPaginada(cantos));
+    lista ??= caixa.appendChild(listaPaginada(cantos));
     lista.hidden = !abrir;
     botao.setAttribute("aria-expanded", String(abrir));
     botao.textContent = rotulo(cantos.length, abrir);
-  };
-  cartao.addEventListener("click", (evento) => {
-    // Ler as falas (ou rolar as alternativas) não deve abrir a lista de cantos.
-    if ((evento.target as HTMLElement).closest(".cantos-etapa, .falas")) return;
-    alternar();
   });
-  return [botao];
+  return caixa;
 }
