@@ -236,18 +236,61 @@ body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   h2, h3 { break-after: avoid; }
 }
 
-/* Roteiro da missa: sempre (cheio), depende (tracejado), não (riscado). */
-.roteiro-missa .linha-filtro { flex-wrap: wrap; margin-bottom: 10px; }
-.legenda-roteiro { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .82em; color: var(--fraco); }
-.legenda-roteiro .passo-missa { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; }
-.parte-roteiro { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 10px 14px; margin: 0 0 10px; }
-.parte-roteiro h3 { margin: 0 0 4px; font-size: 1em; }
-.parte-roteiro ol { list-style: none; padding: 0; margin: 0; }
-.passo-missa { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: start; padding: 6px 0; border-top: 1px solid var(--linha); }
-.parte-roteiro li:first-child { border-top: 0; }
-.marca-passo { width: 11px; height: 11px; margin-top: 5px; border-radius: 50%; border: 2px solid var(--marca); background: var(--marca); }
-.passo-missa.depende .marca-passo { background: transparent; border: 2px dashed var(--ouro); }
-.passo-missa.nao .marca-passo { background: transparent; border-color: var(--linha); }
-.passo-missa.nao .nome-passo { text-decoration: line-through; color: var(--fraco); }
-.nota-passo { display: block; font-size: .82em; color: var(--fraco); }
-.ref-passo { font-size: .75em; color: var(--fraco); font-weight: 400; white-space: nowrap; }
+/* Caminho da missa: trilho vertical, paradas, desvios tracejados e ramos. */
+.caminho-missa { --trilho: var(--marca); }
+.seletor-dia { flex-wrap: wrap; margin-bottom: 12px; }
+.legenda-caminho { display: grid; gap: 8px; margin: 0 0 14px; font-size: .8em; color: var(--fraco); }
+.legenda-trilho { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.legenda-trilho > span { display: inline-flex; align-items: center; gap: 8px; }
+.papeis { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
+.papel { font-size: .74em; line-height: 1; padding: 4px 8px; border-radius: 999px; background: var(--suave); color: var(--cifra); white-space: nowrap; }
+.papel-coro, .papel-salmista { background: color-mix(in srgb, var(--ouro) 18%, transparent); color: color-mix(in srgb, var(--ouro) 70%, var(--texto)); }
+.papel-instrumento, .papel-solo { background: color-mix(in srgb, #3c8d4f 16%, transparent); color: color-mix(in srgb, #3c8d4f 75%, var(--texto)); }
+.papel-solo { border: 1px dashed currentColor; }
+.papel-silencio, .papel-nenhum { background: transparent; border: 1px solid var(--linha); color: var(--fraco); }
+
+.trilho { position: relative; padding: 4px 0 4px 34px; }
+.trilho::before { content: ""; position: absolute; left: 12px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--trilho); opacity: .35; }
+.ponto { position: absolute; left: -28px; top: 16px; width: 13px; height: 13px; border-radius: 50%; background: var(--trilho); box-shadow: 0 0 0 4px var(--fundo); }
+.ponto.exemplo, .losango.exemplo { position: static; box-shadow: none; display: inline-block; }
+.depende > .ponto, .ponto.depende { background: var(--fundo); border: 2px dashed var(--ouro); width: 9px; height: 9px; }
+.nao > .ponto { background: var(--fundo); border: 2px solid var(--linha); width: 9px; height: 9px; }
+.parada { position: relative; margin: 0 0 10px; }
+.parada.depende::before, .parada.nao::before {
+  content: ""; position: absolute; left: -36px; top: 6px; bottom: 6px; width: 12px;
+  border: 2px dashed var(--ouro); border-right: 0; border-radius: 14px 0 0 14px; opacity: .7;
+}
+.parada.nao::before { border-color: var(--linha); }
+.cartao-etapa { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 10px 12px; box-shadow: var(--sombra); }
+.cartao-etapa h4 { margin: 0; font-size: 1em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.musica-etapa { margin: 6px 0 0; font-size: .88em; }
+.nota-etapa { margin: 4px 0 0; font-size: .82em; color: var(--fraco); }
+.fonte-etapa { margin: 6px 0 0; font-size: .72em; color: var(--fraco); letter-spacing: .02em; }
+.selo { font-size: .66em; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: color-mix(in srgb, var(--ouro) 80%, var(--texto)); }
+.selo-nao { color: var(--fraco); }
+.nao .cartao-etapa { opacity: .55; box-shadow: none; background: transparent; border-style: dashed; padding: 6px 12px; }
+.nao .cartao-etapa h4 { text-decoration: line-through; text-decoration-color: var(--fraco); }
+
+.estacao-parte { position: relative; display: flex; align-items: baseline; gap: 8px; margin: 18px 0 10px; font-family: var(--titulo, inherit); font-size: 1.1em; }
+.estacao-parte:first-child { margin-top: 4px; }
+.estacao-parte .fonte-etapa { margin: 0; }
+.ponto-parte { position: absolute; left: -32px; top: 3px; width: 21px; height: 21px; border-radius: 50%; background: var(--trilho); box-shadow: 0 0 0 4px var(--fundo); }
+.estacao-parte.fim { margin-bottom: 0; }
+
+.bifurcacao { position: relative; margin: 4px 0 12px; }
+.losango { position: absolute; left: -29px; top: 4px; width: 14px; height: 14px; background: var(--fundo); border: 2px solid var(--trilho); transform: rotate(45deg); }
+.nome-bifurcacao { margin: 0 0 8px; font-size: .82em; font-weight: 600; color: var(--marca); }
+.ramos { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; padding-top: 12px; }
+.ramos::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 12px; border: 2px solid var(--trilho); border-bottom: 0; border-radius: 12px 12px 0 0; opacity: .35; }
+.ramo { display: grid; align-content: start; gap: 8px; }
+.ramo .parada { margin: 0; }
+.ramo .ponto, .ramo .parada::before { display: none; }
+.ramo .cartao-etapa { padding: 8px 10px; }
+.nome-ramo { justify-self: center; font-size: .72em; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--suave); color: var(--marca); }
+.ramo.inativo { opacity: .4; }
+.ramo.inativo .nome-ramo::after { content: " · não neste dia"; font-weight: 400; }
+.ou { align-self: center; font-size: .75em; font-style: italic; color: var(--fraco); }
+.fontes-caminho { font-size: .82em; color: var(--fraco); margin-top: 14px; }
+.fontes-caminho p { margin: 0; }
+.fontes-caminho ul { margin: 4px 0 0; padding-left: 18px; }
+@media (max-width: 420px) { .ramos { grid-template-columns: 1fr; } .ramos::before { display: none; } .ou { justify-self: center; } }
