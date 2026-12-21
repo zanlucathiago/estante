@@ -1,12 +1,13 @@
 import type { Canto } from "./chordpro";
 import { el } from "./dom";
 import {
-  COROA, MUSICA_POR_TEMPO, PAPEIS, ROTEIRO, TIPOS_DE_DIA, diasDoCaminho, ehBifurcacao, ehMarco, estadoGeral, gruposPorDia,
+  COROA, MUSICA_POR_TEMPO, PREPARACAO, PAPEIS, ROTEIRO, TIPOS_DE_DIA, diasDoCaminho, ehBifurcacao, ehMarco, estadoGeral, gruposPorDia,
   type Bifurcacao, type Caminho, type Etapa, type GrupoDeDias, type Lugar, type Marco, type NoDoRoteiro, type Papel, type ParteDoRoteiro, type TipoDeDia,
 } from "./roteiro-missa";
 import { cantosDaEtapa } from "./cantos-da-etapa";
 import { dialogo, fontesDasFalas } from "./tela-falas";
 import { abreEFecha } from "./abre-fecha";
+import { quemFazOQue, seloDePostura } from "./tela-quem-faz";
 
 /**
  * O caminho da missa desenhado como um trilho. As possibilidades estão no
@@ -30,6 +31,7 @@ const FONTES: ReadonlyArray<readonly [string, string]> = [
   ["Diretório sobre a Piedade Popular e a Liturgia, n. 98", "https://www.vatican.va/roman_curia/congregations/ccdds/documents/rc_con_ccdds_doc_20020513_vers-direttorio_en.html"],
   ["Folheto da Arq. de Brasília, 4º Dom. do Advento 2025", "https://arqbrasilia.com.br/wp-content/uploads/2025/12/04.-QUARTO-DOM-ADVENTO-1.pdf"],
   ["Folheto Comunhão e Participação (Goiânia), 21/12/2025", "https://arquidiocesedegoiania.org.br/wp-content/uploads/2025/11/04_4o_D._ADVENTO_Ano_A_n._2432_21-dez-25.pdf"],
+  ["Diretório Diocesano para a Liturgia, Diocese de Toledo-PR, 2009 (Dir. Toledo)", "https://www.diocesetoledo.org/webfiles/arquivos/Diretorio-Diocesano-Liturgia.pdf"],
   ["CNBB Estudos 79, n. 214-232 (no curso de canto de Goiânia)", "https://arquidiocesedegoiania.org.br/wp-content/uploads/2025/02/49%C2%BA-curso-de-canto-liturgico-nov-2022-0064577.pdf"],
 ];
 
@@ -81,9 +83,9 @@ function cartaoRecolhivel(nome: string, selos: readonly HTMLElement[], conteudo:
 
 function parada(etapa: Etapa, opcoes: OpcoesDoCaminho): HTMLElement {
   const estado = estadoGeral(etapa);
-  const selos = estado === "sempre" ? [] : [el("span", "selo selo-depende", "varia")];
+  const selos = [...(estado === "sempre" ? [] : [el("span", "selo selo-depende", "varia")]), ...seloDePostura(etapa)];
   const variacoes = possibilidades(etapa, opcoes.destaque);
-  const cartao = cartaoRecolhivel(etapa.nome, selos, [papeis(etapa), el("p", "musica-etapa", etapa.musica),
+  const cartao = cartaoRecolhivel(etapa.nome, selos, [papeis(etapa), quemFazOQue(etapa),
     ...(variacoes ? [variacoes] : []), ...(etapa.lugares ? [listaDeLugares(etapa.lugares)] : []),
     ...(etapa.falas ? [dialogo(etapa.falas)] : []), el("p", "fonte-etapa", etapa.fontes),
     ...(etapa.momentos.length > 0 ? [cantosDaEtapa(etapa, opcoes)] : [])]);
@@ -194,7 +196,7 @@ function rodape(): HTMLElement {
  * Ex.: `caminhoDaMissa({ cantos, destaque: "adv", tempo: "advento" })`.
  */
 export function caminhoDaMissa(opcoes: OpcoesDoCaminho): HTMLElement {
-  const antes = trecho("Antes de começar", "", "2 paradas", [paradaDoTempo(opcoes.destaque), parada(COROA, opcoes)]);
+  const antes = trecho("Antes de começar", "", "3 paradas", [parada(PREPARACAO, opcoes), paradaDoTempo(opcoes.destaque), parada(COROA, opcoes)]);
   const trilho = el("div", "trilho", antes, ...ROTEIRO.map((parte) => trechoDaParte(parte, opcoes)), estacao("Ide em paz", "", "fim"));
   return el("section", "caminho-missa", legenda(), trilho, rodape());
 }

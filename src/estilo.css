@@ -389,3 +389,16 @@ body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .parte-estudo .corpo-estudo { margin-top: 10px; }
 .momento-estudo.recolhido { padding-top: 10px; padding-bottom: 10px; }
 .momento-estudo .funcao { flex: none; }
+
+/* Quem faz o quê: uma linha por participante, cada um com sua cor. */
+.atuacoes { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--linha); display: grid; gap: 6px; }
+.atuacoes > .marca-dia { margin: 0; }
+.atuacao { display: grid; grid-template-columns: minmax(84px, 9.5em) minmax(0, 1fr); gap: 2px 10px; align-items: start; font-size: .86em; }
+.atuacao ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.atuacao .fonte-etapa { margin: 0; white-space: nowrap; }
+.nome-ator { font-size: .78em; font-weight: 700; padding: 2px 8px; border-radius: 999px; justify-self: start; background: var(--suave); color: var(--marca); }
+.ator-povo .nome-ator { background: color-mix(in srgb, var(--ouro) 22%, transparent); color: color-mix(in srgb, var(--ouro) 75%, var(--texto)); }
+.ator-musicos .nome-ator { background: color-mix(in srgb, #3c8d4f 18%, transparent); color: color-mix(in srgb, #3c8d4f 75%, var(--texto)); }
+.atuacao:not(.ator-padre, .ator-povo, .ator-musicos) .nome-ator { background: transparent; border: 1px solid var(--linha); color: var(--fraco); }
+@media (max-width: 420px) { .atuacao { grid-template-columns: 1fr; } }
+.postura { font-size: .68em; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--linha); color: var(--fraco); }

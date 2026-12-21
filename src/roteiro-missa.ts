@@ -167,6 +167,10 @@ export const COROA: Etapa = {
   ],
 };
 
+/** Antes de tudo: o que cada um prepara antes da procissão de entrada. */
+export const PREPARACAO: Etapa = etapa("Preparação", ["silencio"],
+  "Escolhem os cantos de forma criteriosa, em unidade com o padre.", "IGMR 45, 105, 117-119; Dir. Toledo 146, 260, 311");
+
 const marcoDaCoroa = (marco: string, fonte: string): Marco => ({ marco: `Coroa do Advento: ${marco}`, fonte });
 
 const RITOS_INICIAIS: readonly NoDoRoteiro[] = [
@@ -192,15 +196,15 @@ const PALAVRA: readonly NoDoRoteiro[] = [
 ];
 
 const EUCARISTIA: readonly NoDoRoteiro[] = [
-  comCantos(etapa("Preparação dos dons", ["todos", "coro", "instrumento", "solo"], "Canto como o de entrada, até os dons estarem no altar.", "IGMR 74; MS 65"), "ofertório"),
+  comCantos(etapa("Preparação dos dons", ["todos", "coro", "instrumento", "solo"], "Canto como o de entrada, acompanhando a procissão das oferendas.", "IGMR 74; MS 65"), "ofertório"),
   comFalas(etapa("Oração sobre as oferendas", ["silencio"], "Instrumentos calados; o povo responde Amém.", "IGMR 32, 77"), F.F_OFERENDAS),
   comFalas(comCantos(etapa("Prefácio e Santo", ["todos"], "O Santo é de todo o povo com o padre. Prioridade máxima para cantar.", "IGMR 79b; MS 29"), "santo"), F.F_PREFACIO),
-  comFalas(etapa("Oração eucarística", ["silencio"], "Nenhum canto nem instrumento enquanto o padre reza.", "IGMR 32; MS 64"), F.F_ORACAO_EUCARISTICA),
+  comFalas(etapa("Oração eucarística", ["silencio"], "Nenhum canto nem instrumento enquanto o padre reza; o grupo também escuta em silêncio.", "IGMR 32; MS 64; Dir. Toledo 294"), F.F_ORACAO_EUCARISTICA),
   comFalas(comCantos(etapa("Mistério da fé e Amém", ["todos"], "O povo aclama depois de \"Eis o mistério da fé\" e conclui a doxologia com o grande Amém.", "IGMR 147, 151"), "aclamação memorial"), F.F_MISTERIO),
   comFalas(comCantos(etapa("Pai-nosso", ["todos"], "Todos rezam ou cantam com o padre; o povo conclui com \"Vosso é o reino\".", "IGMR 81; MS 29"), "pai-nosso"), F.F_PAI_NOSSO),
-  comFalas(etapa("Rito da paz", [], "Não há canto previsto: depois da paz começa a fração.", "IGMR 82-83, 154", () => depende("O abraço é conforme o caso.")), F.F_PAZ),
+  comFalas(etapa("Rito da paz", [], "A IGMR não prevê canto aqui: depois da paz começa a fração.", "IGMR 82-83, 154", () => depende("O abraço é conforme o caso.")), F.F_PAZ),
   comFalas(comCantos(etapa("Cordeiro de Deus", ["coro", "todos"], "O coro ou cantor canta a súplica e o povo responde. Repete-se enquanto dura a fração e termina em \"dai-nos a paz\".", "IGMR 83"), "cordeiro"), F.F_CORDEIRO),
-  comFalas(comCantos(etapa("Comunhão", ["todos", "coro", "instrumento", "solo"], "Começa quando o padre comunga e segue durante a distribuição. Os cantores também devem poder comungar.", "IGMR 86-87; MS 65"), "comunhão"), F.F_COMUNHAO),
+  comFalas(comCantos(etapa("Comunhão", ["todos", "coro", "instrumento", "solo"], "Começa quando o padre comunga e acompanha a procissão da comunhão.", "IGMR 86-87; MS 65"), "comunhão"), F.F_COMUNHAO),
   DEPOIS_DA_COMUNHAO,
   comFalas(etapa("Oração depois da comunhão", ["silencio"], "Instrumentos calados; o povo responde Amém.", "IGMR 32, 89"), F.F_POS_COMUNHAO),
 ];
@@ -210,7 +214,7 @@ const RITOS_FINAIS: readonly NoDoRoteiro[] = [
   comFalas(etapa("Bênção", ["todos"], "O povo responde Amém a cada invocação.", "IGMR 90b, 167"), F.F_BENCAO),
   comFalas(etapa("Despedida", ["todos"], "O povo responde Graças a Deus; pode ser cantada.", "IGMR 90c, 168; MS 29",
     (t) => sempre(t === "pas" ? "Com duplo Aleluia na Oitava da Páscoa e em Pentecostes." : "")), F.F_DESPEDIDA),
-  comCantos(etapa("Canto final", ["todos", "coro", "instrumento", "solo"], "A IGMR não prevê; é costume.", "Costume; MS 36, 65", () => depende("Combinado com a equipe.")), "envio"),
+  comCantos(etapa("Saída e canto final", ["todos", "coro", "instrumento", "solo"], "A IGMR não prevê; é costume.", "Costume; MS 36, 65", () => depende("Combinado com a equipe.")), "envio"),
 ];
 
 export const ROTEIRO: readonly ParteDoRoteiro[] = [
@@ -223,7 +227,7 @@ export const ROTEIRO: readonly ParteDoRoteiro[] = [
 /** Todas as etapas, inclusive as de dentro das bifurcações. */
 export function todasAsEtapas(): Etapa[] {
   const daParte = (no: NoDoRoteiro): Etapa[] => ehMarco(no) ? [] : ehBifurcacao(no) ? no.caminhos.flatMap((c) => c.etapas) : [no];
-  return [COROA, ...ROTEIRO.flatMap((parte) => parte.nos.flatMap(daParte))];
+  return [PREPARACAO, COROA, ...ROTEIRO.flatMap((parte) => parte.nos.flatMap(daParte))];
 }
 
 const DIAS = Object.keys(TIPOS_DE_DIA) as TipoDeDia[];
