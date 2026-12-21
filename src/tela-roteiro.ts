@@ -5,9 +5,9 @@ import {
   type Bifurcacao, type Caminho, type Etapa, type GrupoDeDias, type Lugar, type Marco, type NoDoRoteiro, type Papel, type ParteDoRoteiro, type TipoDeDia,
 } from "./roteiro-missa";
 import { cantosDaEtapa } from "./cantos-da-etapa";
-import { dialogo, fontesDasFalas } from "./tela-falas";
+import { fontesDasFalas } from "./tela-falas";
 import { abreEFecha } from "./abre-fecha";
-import { quemFazOQue, seloDePostura } from "./tela-quem-faz";
+import { passoAPasso, seloDePostura } from "./tela-sequencia";
 
 /**
  * O caminho da missa desenhado como um trilho. As possibilidades estão no
@@ -85,9 +85,9 @@ function parada(etapa: Etapa, opcoes: OpcoesDoCaminho): HTMLElement {
   const estado = estadoGeral(etapa);
   const selos = [...(estado === "sempre" ? [] : [el("span", "selo selo-depende", "varia")]), ...seloDePostura(etapa)];
   const variacoes = possibilidades(etapa, opcoes.destaque);
-  const cartao = cartaoRecolhivel(etapa.nome, selos, [papeis(etapa), quemFazOQue(etapa),
+  const cartao = cartaoRecolhivel(etapa.nome, selos, [papeis(etapa), passoAPasso(etapa),
     ...(variacoes ? [variacoes] : []), ...(etapa.lugares ? [listaDeLugares(etapa.lugares)] : []),
-    ...(etapa.falas ? [dialogo(etapa.falas)] : []), el("p", "fonte-etapa", etapa.fontes),
+    el("p", "fonte-etapa", `Música: ${etapa.fontes}`),
     ...(etapa.momentos.length > 0 ? [cantosDaEtapa(etapa, opcoes)] : [])]);
   return el("div", `parada ${estado}`, el("span", "ponto"), cartao);
 }

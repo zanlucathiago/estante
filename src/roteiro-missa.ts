@@ -1,6 +1,4 @@
 import type { DiaLiturgico } from "./calendario";
-import * as F from "./falas-da-missa";
-import type { FalasDaEtapa } from "./falas-da-missa";
 
 /**
  * O caminho da missa, do início ao fim: etapas, bifurcações (quando há mais
@@ -26,8 +24,6 @@ export interface Etapa {
   momentos: readonly string[];
   /** Quando a etapa não tem lugar fixo: onde pode entrar, segundo cada fonte. */
   lugares?: readonly Lugar[];
-  /** O que padre, povo e ministros dizem; ver falas-da-missa.ts. */
-  falas?: FalasDaEtapa;
 }
 
 export interface Lugar {
@@ -95,12 +91,9 @@ function etapa(nome: string, papeis: readonly Papel[], musica: string, fontes: s
 /** Liga a etapa aos cantos do acervo. Ex.: `comCantos(etapa(...), "comunhão")`. */
 const comCantos = (base: Etapa, ...momentos: string[]): Etapa => ({ ...base, momentos });
 
-/** Liga a etapa às suas falas. Ex.: `comFalas(etapa(...), F.F_CREIO)`. */
-const comFalas = (base: Etapa, falas: FalasDaEtapa): Etapa => ({ ...base, falas });
-
-const KYRIE = comFalas(comCantos(etapa("Senhor, tende piedade", ["todos", "coro"], "Todos cantam com o coro ou cantor; cada invocação, em regra, duas vezes.", "IGMR 52"), "ato penitencial"), F.F_KYRIE);
-const atoPenitencial = (nome: string, falas: FalasDaEtapa): Etapa =>
-  comFalas(comCantos(etapa(nome, ["silencio", "todos"], "Breve silêncio, instrumentos calados. A confissão pode ser cantada.", "IGMR 45, 51; Missal"), "ato penitencial"), falas);
+const KYRIE = comCantos(etapa("Senhor, tende piedade", ["todos", "coro"], "Todos cantam com o coro ou cantor; cada invocação, em regra, duas vezes.", "IGMR 52"), "ato penitencial");
+const atoPenitencial = (nome: string): Etapa =>
+  comCantos(etapa(nome, ["silencio", "todos"], "Breve silêncio, instrumentos calados. A confissão pode ser cantada.", "IGMR 45, 51; Missal"), "ato penitencial");
 
 function gloria(tipo: TipoDeDia): Situacao {
   if (tipo === "adv" || tipo === "qua") return nao("Não há Glória nos domingos do Advento e da Quaresma.");
@@ -113,12 +106,12 @@ const soDomingoEFesta = (tipo: TipoDeDia, faltando: string): Situacao => tipo ==
 const PERDAO: Bifurcacao = {
   nome: "Pedido de perdão: uma das formas",
   caminhos: [
-    { nome: "Confesso", vale: todoDia, etapas: [atoPenitencial("Confesso a Deus", F.F_CONFESSO), KYRIE] },
-    { nome: "Tende compaixão", vale: todoDia, etapas: [atoPenitencial("Tende compaixão", F.F_COMPAIXAO), KYRIE] },
-    { nome: "Invocações", vale: todoDia, etapas: [atoPenitencial("Invocações com Kyrie", F.F_INVOCACOES)] },
+    { nome: "Confesso", vale: todoDia, etapas: [atoPenitencial("Confesso a Deus"), KYRIE] },
+    { nome: "Tende compaixão", vale: todoDia, etapas: [atoPenitencial("Tende compaixão"), KYRIE] },
+    { nome: "Invocações", vale: todoDia, etapas: [atoPenitencial("Invocações com Kyrie")] },
     { nome: "Aspersão da água", vale: (t) => t !== "sem", etapas: [
-      comFalas(comCantos(etapa("Bênção e aspersão", ["todos", "coro", "instrumento"], "Canto enquanto o padre asperge o povo, em memória do batismo. Substitui o ato penitencial.", "IGMR 51; Missal, apêndice",
-        (t) => t === "sem" ? nao("Próprio do domingo.") : depende(t === "pas" ? "Indicada sobretudo no Tempo Pascal." : "Por vezes, aos domingos.")), "aspersão"), F.F_ASPERSAO),
+      comCantos(etapa("Bênção e aspersão", ["todos", "coro", "instrumento"], "Canto enquanto o padre asperge o povo, em memória do batismo. Substitui o ato penitencial.", "IGMR 51; Missal, apêndice",
+        (t) => t === "sem" ? nao("Próprio do domingo.") : depende(t === "pas" ? "Indicada sobretudo no Tempo Pascal." : "Por vezes, aos domingos.")), "aspersão"),
     ] },
   ],
 };
@@ -127,10 +120,10 @@ const ACLAMACAO: Bifurcacao = {
   nome: "Aclamação ao Evangelho: conforme o tempo",
   caminhos: [
     { nome: "Aleluia", vale: (t) => t !== "qua", etapas: [
-      comFalas(comCantos(etapa("Aleluia", ["todos", "coro", "instrumento"], "Todos de pé. O coro ou cantor começa, o povo repete; o versículo é do coro ou cantor.", "IGMR 62a"), "aclamação ao evangelho"), F.F_ALELUIA),
+      comCantos(etapa("Aleluia", ["todos", "coro", "instrumento"], "Todos de pé. O coro ou cantor começa, o povo repete; o versículo é do coro ou cantor.", "IGMR 62a"), "aclamação ao evangelho"),
     ] },
     { nome: "Fora do Aleluia", vale: (t) => t === "qua", etapas: [
-      comFalas(comCantos(etapa("Aclamação da Quaresma", ["todos", "coro"], "No lugar do Aleluia, outra aclamação e o versículo do Lecionário.", "IGMR 62b"), "aclamação ao evangelho"), F.F_ACLAMACAO_QUARESMA),
+      comCantos(etapa("Aclamação da Quaresma", ["todos", "coro"], "No lugar do Aleluia, outra aclamação e o versículo do Lecionário.", "IGMR 62b"), "aclamação ao evangelho"),
     ] },
   ],
 };
@@ -158,7 +151,6 @@ export const COROA: Etapa = {
     "Enquanto se acendem as velas, um canto ou refrão meditativo repetido. Uma vela a mais a cada domingo; a rosa no 3º.",
     "Livro de Bênçãos (EUA) 1509-1520; Diretório sobre a Piedade Popular 98",
     (t) => t === "adv" ? depende("Costume, não obrigação.") : nao("Só no Advento.")), "coroa do advento", "refrão orante"),
-  falas: F.F_COROA,
   lugares: [
     { quando: "1º domingo", onde: "Bênção depois da homilia, encerrando a oração dos fiéis; acende-se a 1ª vela.", fonte: "Livro de Bênçãos 1517-1520" },
     { quando: "2º ao 4º domingo", onde: "Antes da missa ou logo antes da oração do dia, sem ritos novos.", fonte: "Livro de Bênçãos 1513" },
@@ -175,45 +167,45 @@ const marcoDaCoroa = (marco: string, fonte: string): Marco => ({ marco: `Coroa d
 
 const RITOS_INICIAIS: readonly NoDoRoteiro[] = [
   comCantos(etapa("Canto de entrada", ["todos", "coro", "instrumento", "solo"], "Coro e povo alternam, ou só o coro.", "IGMR 47-48; MS 65"), "entrada"),
-  comFalas(etapa("Saudação", ["todos"], "Diálogos com o padre: os primeiros a cantar quando a equipe canta pouco.", "IGMR 50; MS 29"), F.F_SAUDACAO),
+  etapa("Saudação", ["todos"], "Diálogos com o padre: os primeiros a cantar quando a equipe canta pouco.", "IGMR 50; MS 29"),
   marcoDaCoroa("costume brasileiro, aqui", "Folhetos de Brasília 2025; Arquimoc 2025"),
   PERDAO,
-  comFalas(comCantos(etapa("Glória", ["todos", "coro", "instrumento"], "Texto oficial, sem troca. Entoado pelo padre, cantor ou coro; cantado por todos ou alternado.", "IGMR 53", gloria), "glória"), F.F_GLORIA),
+  comCantos(etapa("Glória", ["todos", "coro", "instrumento"], "Texto oficial, sem troca. Entoado pelo padre, cantor ou coro; cantado por todos ou alternado.", "IGMR 53", gloria), "glória"),
   marcoDaCoroa("2º ao 4º domingo, pode ser aqui", "Livro de Bênçãos 1513"),
-  comFalas(etapa("Oração do dia", ["silencio"], "Silêncio depois do \"Oremos\"; nenhum canto ou instrumento enquanto o padre reza.", "IGMR 32, 54"), F.F_COLETA),
+  etapa("Oração do dia", ["silencio"], "Silêncio depois do \"Oremos\"; nenhum canto ou instrumento enquanto o padre reza.", "IGMR 32, 54"),
 ];
 
 const PALAVRA: readonly NoDoRoteiro[] = [
-  comFalas(etapa("Primeira leitura", ["silencio"], "Instrumentos calados durante a leitura; depois, breve silêncio para meditar.", "IGMR 45; MS 64"), F.F_LEITURA),
-  comFalas(comCantos(etapa("Salmo responsorial", ["salmista", "todos", "instrumento"], "O salmista canta os versos no ambão; o povo, sentado, responde o refrão. Salmo do Lecionário.", "IGMR 61; MS 33"), "salmo"), F.F_SALMO),
-  comFalas(etapa("Segunda leitura", ["silencio"], "Como a primeira: instrumentos calados.", "IGMR 357", (t) => soDomingoEFesta(t, "Dia de semana tem uma leitura antes do Evangelho.")), F.F_LEITURA),
+  etapa("Primeira leitura", ["silencio"], "Instrumentos calados durante a leitura; depois, breve silêncio para meditar.", "IGMR 45; MS 64"),
+  comCantos(etapa("Salmo responsorial", ["salmista", "todos", "instrumento"], "O salmista canta os versos no ambão; o povo, sentado, responde o refrão. Salmo do Lecionário.", "IGMR 61; MS 33"), "salmo"),
+  etapa("Segunda leitura", ["silencio"], "Como a primeira: instrumentos calados.", "IGMR 357", (t) => soDomingoEFesta(t, "Dia de semana tem uma leitura antes do Evangelho.")),
   etapa("Sequência", ["coro", "todos"], "Hino cantado antes do Aleluia.", "IGMR 64", (t) => t === "pas" ? sempre("Obrigatória na Páscoa e em Pentecostes.") : nao("Facultativa só em Corpus Christi e N. Sra. das Dores.")),
   ACLAMACAO,
-  comFalas(etapa("Evangelho e homilia", ["silencio"], "Instrumentos calados; depois da homilia, breve silêncio.", "IGMR 45, 66; MS 64"), F.F_EVANGELHO),
-  comFalas(etapa("Creio", ["todos", "coro"], "Cantado ou recitado; cantado, é de todos juntos ou alternado com o coro.", "IGMR 68", (t) => soDomingoEFesta(t, "Só em celebrações mais solenes.")), F.F_CREIO),
-  comFalas(comCantos(etapa("Oração dos fiéis", ["coro", "todos"], "O cantor pode propor as intenções; o povo responde, e a resposta pode ser cantada.", "IGMR 69, 71"), "oração dos fiéis"), F.F_PRECES),
+  etapa("Evangelho e homilia", ["silencio"], "Instrumentos calados; depois da homilia, breve silêncio.", "IGMR 45, 66; MS 64"),
+  etapa("Creio", ["todos", "coro"], "Cantado ou recitado; cantado, é de todos juntos ou alternado com o coro.", "IGMR 68", (t) => soDomingoEFesta(t, "Só em celebrações mais solenes.")),
+  comCantos(etapa("Oração dos fiéis", ["coro", "todos"], "O cantor pode propor as intenções; o povo responde, e a resposta pode ser cantada.", "IGMR 69, 71"), "oração dos fiéis"),
   marcoDaCoroa("1º domingo, a bênção fecha a oração dos fiéis", "Livro de Bênçãos 1518-1520"),
 ];
 
 const EUCARISTIA: readonly NoDoRoteiro[] = [
   comCantos(etapa("Preparação dos dons", ["todos", "coro", "instrumento", "solo"], "Canto como o de entrada, acompanhando a procissão das oferendas.", "IGMR 74; MS 65"), "ofertório"),
-  comFalas(etapa("Oração sobre as oferendas", ["silencio"], "Instrumentos calados; o povo responde Amém.", "IGMR 32, 77"), F.F_OFERENDAS),
-  comFalas(comCantos(etapa("Prefácio e Santo", ["todos"], "O Santo é de todo o povo com o padre. Prioridade máxima para cantar.", "IGMR 79b; MS 29"), "santo"), F.F_PREFACIO),
-  comFalas(etapa("Oração eucarística", ["silencio"], "Nenhum canto nem instrumento enquanto o padre reza; o grupo também escuta em silêncio.", "IGMR 32; MS 64; Dir. Toledo 294"), F.F_ORACAO_EUCARISTICA),
-  comFalas(comCantos(etapa("Mistério da fé e Amém", ["todos"], "O povo aclama depois de \"Eis o mistério da fé\" e conclui a doxologia com o grande Amém.", "IGMR 147, 151"), "aclamação memorial"), F.F_MISTERIO),
-  comFalas(comCantos(etapa("Pai-nosso", ["todos"], "Todos rezam ou cantam com o padre; o povo conclui com \"Vosso é o reino\".", "IGMR 81; MS 29"), "pai-nosso"), F.F_PAI_NOSSO),
-  comFalas(etapa("Rito da paz", [], "A IGMR não prevê canto aqui: depois da paz começa a fração.", "IGMR 82-83, 154", () => depende("O abraço é conforme o caso.")), F.F_PAZ),
-  comFalas(comCantos(etapa("Cordeiro de Deus", ["coro", "todos"], "O coro ou cantor canta a súplica e o povo responde. Repete-se enquanto dura a fração e termina em \"dai-nos a paz\".", "IGMR 83"), "cordeiro"), F.F_CORDEIRO),
-  comFalas(comCantos(etapa("Comunhão", ["todos", "coro", "instrumento", "solo"], "Começa quando o padre comunga e acompanha a procissão da comunhão.", "IGMR 86-87; MS 65"), "comunhão"), F.F_COMUNHAO),
+  etapa("Oração sobre as oferendas", ["silencio"], "Instrumentos calados; o povo responde Amém.", "IGMR 32, 77"),
+  comCantos(etapa("Prefácio e Santo", ["todos"], "O Santo é de todo o povo com o padre. Prioridade máxima para cantar.", "IGMR 79b; MS 29"), "santo"),
+  etapa("Oração eucarística", ["silencio"], "Nenhum canto nem instrumento enquanto o padre reza; o grupo também escuta em silêncio.", "IGMR 32; MS 64; Dir. Toledo 294"),
+  comCantos(etapa("Mistério da fé e Amém", ["todos"], "O povo aclama depois de \"Eis o mistério da fé\" e conclui a doxologia com o grande Amém.", "IGMR 147, 151"), "aclamação memorial"),
+  comCantos(etapa("Pai-nosso", ["todos"], "Todos rezam ou cantam com o padre; o povo conclui com \"Vosso é o reino\".", "IGMR 81; MS 29"), "pai-nosso"),
+  etapa("Rito da paz", [], "A IGMR não prevê canto aqui: depois da paz começa a fração.", "IGMR 82-83, 154", () => depende("O abraço é conforme o caso.")),
+  comCantos(etapa("Cordeiro de Deus", ["coro", "todos"], "O coro ou cantor canta a súplica e o povo responde. Repete-se enquanto dura a fração e termina em \"dai-nos a paz\".", "IGMR 83"), "cordeiro"),
+  comCantos(etapa("Comunhão", ["todos", "coro", "instrumento", "solo"], "Começa quando o padre comunga e acompanha a procissão da comunhão.", "IGMR 86-87; MS 65"), "comunhão"),
   DEPOIS_DA_COMUNHAO,
-  comFalas(etapa("Oração depois da comunhão", ["silencio"], "Instrumentos calados; o povo responde Amém.", "IGMR 32, 89"), F.F_POS_COMUNHAO),
+  etapa("Oração depois da comunhão", ["silencio"], "Instrumentos calados; o povo responde Amém.", "IGMR 32, 89"),
 ];
 
 const RITOS_FINAIS: readonly NoDoRoteiro[] = [
   etapa("Avisos", [], "Breves, se forem necessários.", "IGMR 90a", () => depende("Se necessário.")),
-  comFalas(etapa("Bênção", ["todos"], "O povo responde Amém a cada invocação.", "IGMR 90b, 167"), F.F_BENCAO),
-  comFalas(etapa("Despedida", ["todos"], "O povo responde Graças a Deus; pode ser cantada.", "IGMR 90c, 168; MS 29",
-    (t) => sempre(t === "pas" ? "Com duplo Aleluia na Oitava da Páscoa e em Pentecostes." : "")), F.F_DESPEDIDA),
+  etapa("Bênção", ["todos"], "O povo responde Amém a cada invocação.", "IGMR 90b, 167"),
+  etapa("Despedida", ["todos"], "O povo responde Graças a Deus; pode ser cantada.", "IGMR 90c, 168; MS 29",
+    (t) => sempre(t === "pas" ? "Com duplo Aleluia na Oitava da Páscoa e em Pentecostes." : "")),
   comCantos(etapa("Saída e canto final", ["todos", "coro", "instrumento", "solo"], "A IGMR não prevê; é costume.", "Costume; MS 36, 65", () => depende("Combinado com a equipe.")), "envio"),
 ];
 

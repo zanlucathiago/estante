@@ -113,9 +113,7 @@ describe("caminho da missa: tela", () => {
     expect(miolos.length).toBeGreaterThan(30);
     expect(miolos.every((m) => m.hidden)).toBe(true);
     const creio = cartaoDe(raiz, "Creio");
-    creio?.querySelector<HTMLElement>(".atuacoes")?.click();
-    expect(creio?.querySelector<HTMLElement>(".miolo-etapa")?.hidden).toBe(false);
-    creio?.querySelector<HTMLElement>(".falas")?.click();
+    creio?.querySelector<HTMLElement>(".sequencia")?.click();
     expect(creio?.querySelector<HTMLElement>(".miolo-etapa")?.hidden).toBe(false);
     creio?.querySelector<HTMLElement>(".cabeca-etapa")?.click();
     expect(creio?.querySelector<HTMLElement>(".miolo-etapa")?.hidden).toBe(true);
