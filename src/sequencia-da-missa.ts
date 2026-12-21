@@ -84,6 +84,7 @@ function atoPenitencial(fonte: string, ...meio: Passo[]): Sequencia {
   return seq("de pé", fonte,
     padre("Convida ao arrependimento.", "IGMR 51"),
     povo("Recolhe-se em breve silêncio.", "IGMR 45, 51"),
+    musicos("Nada toca neste silêncio.", "IGMR 45; Dir. Toledo 272"),
     MUSICA, ...meio,
     P("Deus todo-poderoso tenha compaixão de nós, perdoe os nossos pecados…"), T("Amém."),
     padre("A absolvição não tem a eficácia do sacramento da penitência.", "IGMR 51; Dir. Toledo 156"));

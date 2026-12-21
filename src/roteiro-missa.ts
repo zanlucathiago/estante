@@ -93,7 +93,7 @@ const comCantos = (base: Etapa, ...momentos: string[]): Etapa => ({ ...base, mom
 
 const KYRIE = comCantos(etapa("Senhor, tende piedade", ["todos", "coro"], "Todos cantam com o coro ou cantor; cada invocação, em regra, duas vezes.", "IGMR 52"), "ato penitencial");
 const atoPenitencial = (nome: string): Etapa =>
-  comCantos(etapa(nome, ["silencio", "todos"], "Breve silêncio, instrumentos calados. A confissão pode ser cantada.", "IGMR 45, 51; Missal"), "ato penitencial");
+  comCantos(etapa(nome, ["silencio", "todos", "coro", "instrumento"], "Depois do silêncio, a fórmula pode ser cantada: o cantor ou o coro puxa, o povo responde e os instrumentos acompanham. É aí que entram os cantos de ato penitencial.", "IGMR 51-52; Dir. Toledo 272-273; Missal"), "ato penitencial");
 
 function gloria(tipo: TipoDeDia): Situacao {
   if (tipo === "adv" || tipo === "qua") return nao("Não há Glória nos domingos do Advento e da Quaresma.");
@@ -167,7 +167,7 @@ const marcoDaCoroa = (marco: string, fonte: string): Marco => ({ marco: `Coroa d
 
 const RITOS_INICIAIS: readonly NoDoRoteiro[] = [
   comCantos(etapa("Canto de entrada", ["todos", "coro", "instrumento", "solo"], "Coro e povo alternam, ou só o coro.", "IGMR 47-48; MS 65"), "entrada"),
-  etapa("Saudação", ["todos"], "Diálogos com o padre: os primeiros a cantar quando a equipe canta pouco.", "IGMR 50; MS 29"),
+  etapa("Saudação", ["todos"], "O padre pode cantar a saudação, e o povo responde cantando. Se a equipe for cantar pouco na missa, comece por estes diálogos: a Igreja os põe em primeiro lugar.", "IGMR 50; MS 29"),
   marcoDaCoroa("costume brasileiro, aqui", "Folhetos de Brasília 2025; Arquimoc 2025"),
   PERDAO,
   comCantos(etapa("Glória", ["todos", "coro", "instrumento"], "Texto oficial, sem troca. Entoado pelo padre, cantor ou coro; cantado por todos ou alternado.", "IGMR 53", gloria), "glória"),
