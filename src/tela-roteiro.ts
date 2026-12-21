@@ -6,12 +6,13 @@ import {
 } from "./roteiro-missa";
 import { cantosDaEtapa } from "./cantos-da-etapa";
 import { dialogo, fontesDasFalas } from "./tela-falas";
+import { abreEFecha } from "./abre-fecha";
 
 /**
  * O caminho da missa desenhado como um trilho. As possibilidades estão no
  * próprio desenho: ramos com "ou" para as escolhas e, em cada parada, em
- * que dias ela acontece, varia ou é pulada. Os cartões começam fechados,
- * só com o nome; tocar abre o resto: músicos, dias, falas e cantos.
+ * que dias ela acontece, varia ou é pulada. Tudo começa fechado: só as
+ * partes da missa aparecem; tocar abre a parte, a bifurcação ou o cartão.
  */
 
 export interface OpcoesDoCaminho {
@@ -67,21 +68,14 @@ function papeis(etapa: Etapa): HTMLElement {
  * Cartão fechado que mostra só o título; tocar em qualquer parte abre, e
  * tocar no título de novo fecha. Ex.: `cartaoRecolhivel("Creio", [], [texto])`.
  */
+const seta = (): HTMLElement => el("span", "seta", "▾");
+
 function cartaoRecolhivel(nome: string, selos: readonly HTMLElement[], conteudo: readonly HTMLElement[]): HTMLElement {
-  const cabeca = el("button", "cabeca-etapa", el("span", "nome-etapa", nome), ...selos, el("span", "seta", "▾"));
-  cabeca.type = "button";
+  const cabeca = el("button", "cabeca-etapa", el("span", "nome-etapa", nome), ...selos, seta());
   const miolo = el("div", "miolo-etapa", ...conteudo);
   const cartao = el("article", "cartao-etapa", el("h4", "", cabeca), miolo);
-  let aberto = false;
-  const mostrar = (abrir: boolean): void => {
-    aberto = abrir;
-    miolo.hidden = !abrir;
-    cartao.classList.toggle("recolhido", !abrir);
-    cabeca.setAttribute("aria-expanded", String(abrir));
-  };
-  cabeca.addEventListener("click", (evento) => { evento.stopPropagation(); mostrar(!aberto); });
-  cartao.addEventListener("click", () => { if (!aberto) mostrar(true); });
-  mostrar(false);
+  const painel = abreEFecha(cabeca, miolo, cartao);
+  cartao.addEventListener("click", () => { if (!painel.aberto()) painel.mostrar(true); });
   return cartao;
 }
 
@@ -112,8 +106,13 @@ function bifurcacao(no: Bifurcacao, opcoes: OpcoesDoCaminho): HTMLElement {
   const ramos = no.caminhos.flatMap((c, i) => i === 0 ? [ramo(c, opcoes)] : [el("span", "ou", "ou"), ramo(c, opcoes)]);
   const caixa = el("div", "ramos", ...ramos);
   caixa.style.setProperty("--ramos", String(no.caminhos.length));
-  const titulo = el("p", "nome-bifurcacao", no.nome, el("span", "dica-ramos", `${no.caminhos.length} caminhos`, el("span", "deslize", ", deslize →")));
-  return el("div", "bifurcacao", el("span", "losango"), titulo, caixa);
+  const nomes = no.caminhos.map((c) => c.nome).join(" · ");
+  const titulo = el("button", "nome-bifurcacao", el("span", "", no.nome), seta(),
+    el("span", "dica-ramos", `${no.caminhos.length} caminhos: ${nomes}`));
+  const bloco = el("div", "bifurcacao", el("span", "losango"), titulo, caixa);
+  abreEFecha(titulo, caixa, bloco);
+  caixa.prepend(el("p", "deslize", "Deslize para ver todos →"));
+  return bloco;
 }
 
 function desenharNo(no: NoDoRoteiro, opcoes: OpcoesDoCaminho): HTMLElement {
@@ -125,8 +124,37 @@ function estacao(nome: string, ref = "", classe = ""): HTMLElement {
   return el("div", `estacao-parte ${classe}`.trim(), el("span", "ponto-parte"), el("strong", "", nome), ...(ref ? [el("span", "fonte-etapa", ref)] : []));
 }
 
-function trechoDaParte(parte: ParteDoRoteiro, opcoes: OpcoesDoCaminho): HTMLElement[] {
-  return [estacao(parte.nome, parte.ref), ...parte.nos.map((no) => desenharNo(no, opcoes))];
+function resumoDaParte(nos: readonly NoDoRoteiro[]): string {
+  const paradas = nos.filter((no) => !ehMarco(no) && !ehBifurcacao(no)).length;
+  const escolhas = nos.filter(ehBifurcacao).length;
+  const plural = (n: number, um: string, varios: string): string => `${n} ${n === 1 ? um : varios}`;
+  return [plural(paradas, "parada", "paradas"), ...(escolhas ? [plural(escolhas, "escolha", "escolhas")] : [])].join(" · ");
+}
+
+/**
+ * Parte da missa fechada: só o nome e o resumo no trilho; tocar abre as
+ * paradas. Ex.: `trecho("Ritos iniciais", "IGMR 46-54", "6 paradas", nos)`.
+ */
+function trecho(nome: string, ref: string, resumo: string, conteudo: readonly HTMLElement[]): HTMLElement {
+  const cabeca = el("button", "estacao-parte", el("span", "ponto-parte"), el("strong", "", nome),
+    ...(ref ? [el("span", "fonte-etapa", ref)] : []), el("span", "resumo-parte", resumo), seta());
+  const paradas = el("div", "paradas-da-parte", ...conteudo);
+  const bloco = el("div", "trecho", cabeca, paradas);
+  abreEFecha(cabeca, paradas, bloco);
+  return bloco;
+}
+
+function trechoDaParte(parte: ParteDoRoteiro, opcoes: OpcoesDoCaminho): HTMLElement {
+  return trecho(parte.nome, parte.ref, resumoDaParte(parte.nos), parte.nos.map((no) => desenharNo(no, opcoes)));
+}
+
+/** Seção que só mostra o título até ser tocada (legenda, fontes). */
+function secaoFechada(classe: string, titulo: string, conteudo: readonly HTMLElement[]): HTMLElement {
+  const botao = el("button", "abrir-secao", titulo, seta());
+  const corpo = el("div", "", ...conteudo);
+  const bloco = el("div", classe, botao, corpo);
+  abreEFecha(botao, corpo, bloco);
+  return bloco;
 }
 
 /** Primeira parada: o que o tempo litúrgico muda na música da missa inteira. */
@@ -139,7 +167,7 @@ function paradaDoTempo(destaque: TipoDeDia): HTMLElement {
 }
 
 function legenda(): HTMLElement {
-  return el("div", "legenda-caminho",
+  return secaoFechada("legenda-caminho", "Como ler o desenho", [
     el("div", "legenda-trilho",
       el("span", "", el("span", "ponto exemplo"), "sempre acontece"),
       el("span", "", el("span", "ponto exemplo depende"), "varia conforme o dia"),
@@ -147,7 +175,7 @@ function legenda(): HTMLElement {
       el("span", "", el("span", "dia proximo", "próxima"), "próxima celebração"),
       el("span", "", el("span", "quem", "P."), "padre"), el("span", "", el("span", "quem quem-povo", "T."), "todos"),
       el("span", "", el("span", "quem quem-leitor", "L."), "leitor ou cantor")),
-    el("div", "papeis", ...(Object.keys(PAPEIS) as Papel[]).map(chipDePapel)));
+    el("div", "papeis", ...(Object.keys(PAPEIS) as Papel[]).map(chipDePapel))]);
 }
 
 function rodape(): HTMLElement {
@@ -158,7 +186,7 @@ function rodape(): HTMLElement {
     a.rel = "noopener noreferrer";
     return el("li", "", a);
   });
-  return el("div", "fontes-caminho", el("p", "", "Fontes de cada parada:"), el("ul", "", ...links));
+  return secaoFechada("fontes-caminho", `Fontes (${links.length})`, [el("ul", "", ...links)]);
 }
 
 /**
@@ -166,7 +194,7 @@ function rodape(): HTMLElement {
  * Ex.: `caminhoDaMissa({ cantos, destaque: "adv", tempo: "advento" })`.
  */
 export function caminhoDaMissa(opcoes: OpcoesDoCaminho): HTMLElement {
-  const trilho = el("div", "trilho", estacao("Antes de começar"), paradaDoTempo(opcoes.destaque), parada(COROA, opcoes),
-    ...ROTEIRO.flatMap((parte) => trechoDaParte(parte, opcoes)), estacao("Ide em paz", "", "fim"));
+  const antes = trecho("Antes de começar", "", "2 paradas", [paradaDoTempo(opcoes.destaque), parada(COROA, opcoes)]);
+  const trilho = el("div", "trilho", antes, ...ROTEIRO.map((parte) => trechoDaParte(parte, opcoes)), estacao("Ide em paz", "", "fim"));
   return el("section", "caminho-missa", legenda(), trilho, rodape());
 }

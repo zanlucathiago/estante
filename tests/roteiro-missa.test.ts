@@ -86,6 +86,27 @@ describe("caminho da missa: tela", () => {
     expect(raiz.textContent).toContain("MS 66");
   });
 
+  it("o desenho começa fechado: só as partes aparecem, com o resumo de cada uma", () => {
+    const raiz = tela();
+    const partes = [...raiz.querySelectorAll<HTMLElement>(".trecho")];
+    expect(partes.map((t) => t.querySelector("strong")?.textContent)).toEqual(["Antes de começar", "Ritos iniciais", "Liturgia da Palavra", "Liturgia eucarística", "Ritos finais"]);
+    expect(partes.every((t) => t.querySelector<HTMLElement>(".paradas-da-parte")?.hidden)).toBe(true);
+    expect([...raiz.querySelectorAll<HTMLElement>(".ramos")].every((r) => r.hidden)).toBe(true);
+    expect(raiz.querySelector<HTMLElement>(".legenda-caminho > div")?.hidden).toBe(true);
+    expect(partes[1]?.querySelector(".resumo-parte")?.textContent).toBe("4 paradas · 1 escolha");
+  });
+
+  it("tocar na parte abre suas paradas, e na escolha abre os caminhos", () => {
+    const ritos = tela().querySelectorAll<HTMLElement>(".trecho")[1];
+    ritos?.querySelector<HTMLElement>(".estacao-parte")?.click();
+    expect(ritos?.querySelector<HTMLElement>(".paradas-da-parte")?.hidden).toBe(false);
+    const perdao = ritos?.querySelector<HTMLElement>(".bifurcacao");
+    expect(perdao?.querySelector(".dica-ramos")?.textContent).toContain("Confesso · Tende compaixão");
+    perdao?.querySelector<HTMLElement>(".nome-bifurcacao")?.click();
+    expect(perdao?.querySelector<HTMLElement>(".ramos")?.hidden).toBe(false);
+    expect(ritos?.querySelector<HTMLElement>(".paradas-da-parte")?.hidden).toBe(false);
+  });
+
   it("todo cartão começa fechado; tocar abre, e tocar no título fecha", () => {
     const raiz = tela();
     const miolos = [...raiz.querySelectorAll<HTMLElement>(".miolo-etapa")];

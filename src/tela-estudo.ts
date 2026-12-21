@@ -1,9 +1,10 @@
 import { diaLiturgico, tituloDoDia } from "./calendario";
 import { el } from "./dom";
-import { MOMENTOS, REFERENCIAS, type Funcao, type Parte } from "./estrutura-missa";
+import { MOMENTOS, REFERENCIAS, type Funcao, type Momento, type Parte } from "./estrutura-missa";
 import { tipoDoDia } from "./roteiro-missa";
 import { caminhoDaMissa } from "./tela-roteiro";
 import type { Canto } from "./chordpro";
+import { abreEFecha } from "./abre-fecha";
 
 /**
  * Estudar a missa: cada parte em ordem, o sentido, a regra e de onde vem.
@@ -49,12 +50,29 @@ function link(texto: string, endereco: string): HTMLAnchorElement {
   return a;
 }
 
+const seta = (): HTMLElement => el("span", "seta", "▾");
+
+/**
+ * Bloco fechado: só o título (um botão) até ser tocado.
+ * Ex.: `fechado("section", "parte-estudo", [titulo], [lista])`.
+ */
+function fechado(tag: "section" | "li", classe: string, titulo: readonly (HTMLElement | string)[], conteudo: readonly HTMLElement[]): HTMLElement {
+  const botao = el("button", "abrir-estudo", ...titulo, seta());
+  const corpo = el("div", "corpo-estudo", ...conteudo);
+  const bloco = el(tag, classe, botao, corpo);
+  abreEFecha(botao, corpo, bloco);
+  return bloco;
+}
+
+function momentoDaMissa(m: Momento): HTMLElement {
+  return fechado("li", "momento-estudo", [el("strong", "", m.nome), el("span", `funcao funcao-${m.funcao}`, FUNCOES[m.funcao])],
+    [el("p", "", m.sentido), el("p", "regra", `${m.regra} (${m.ref})`)]);
+}
+
 function parteDaMissa(parte: Parte): HTMLElement {
-  const momentos = MOMENTOS.filter((m) => m.parte === parte).map((m) =>
-    el("li", "momento-estudo",
-      el("strong", "", m.nome), el("span", `funcao funcao-${m.funcao}`, FUNCOES[m.funcao]),
-      el("p", "", m.sentido), el("p", "regra", `${m.regra} (${m.ref})`)));
-  return el("section", "parte-estudo", el("h2", "", parte), el("ol", "", ...momentos));
+  const momentos = MOMENTOS.filter((m) => m.parte === parte);
+  return fechado("section", "parte-estudo", [el("span", "nome-parte-estudo", parte), el("span", "resumo-parte", `${momentos.length} momentos`)],
+    [el("ol", "", ...momentos.map(momentoDaMissa))]);
 }
 
 function lista(classe: string, itens: readonly string[]): HTMLElement {
@@ -71,10 +89,9 @@ export function telaEstudo(hoje: string, cantos: readonly Canto[] = []): HTMLEle
       el("p", "detalhe", "Cada parte na ordem em que acontece, o que significa e o que a Igreja pede de quem canta. Os números são da Instrução Geral sobre o Missal Romano (IGMR).")),
     el("p", `liturgia cor-${dia.cor}`, el("span", "bolinha"), `Próxima celebração: ${tituloDoDia(dia)} · ${dia.cor}`),
     el("h2", "", "O caminho da missa"),
-    el("p", "detalhe", "Cada parada mostra o que os músicos fazem. O coro e os instrumentistas têm função litúrgica própria: cantar o que lhes cabe e ajudar o povo a cantar (IGMR 103-104; CNBB Estudos 79, n. 215). Em cada parada estão os dias em que ela acontece, varia ou é pulada; a próxima celebração aparece marcada. As paradas começam fechadas: toque numa para abrir o que os músicos fazem, o que se diz e os cantos do acervo que servem a ela. Batismo, casamento, Cinzas e Tríduo têm ritos próprios que não estão aqui."),
+    el("p", "detalhe", "Cada parada mostra o que os músicos fazem. O coro e os instrumentistas têm função litúrgica própria: cantar o que lhes cabe e ajudar o povo a cantar (IGMR 103-104; CNBB Estudos 79, n. 215). Em cada parada estão os dias em que ela acontece, varia ou é pulada; a próxima celebração aparece marcada. Tudo começa fechado: toque numa parte da missa para ver suas paradas, numa escolha para ver os caminhos lado a lado e numa parada para abrir o que os músicos fazem, o que se diz e os cantos do acervo que servem a ela. Batismo, casamento, Cinzas e Tríduo têm ritos próprios que não estão aqui."),
     caminhoDaMissa({ cantos, destaque: tipoDoDia(dia), tempo: dia.tempo }),
-    el("h2", "", "Cada momento cantado"),
-    ...PARTES.map(parteDaMissa),
+    fechado("section", "momentos-cantados", [el("span", "titulo-secao", "Cada momento cantado")], PARTES.map(parteDaMissa)),
     el("h2", "", "O que cantar primeiro"),
     el("p", "", "Se a equipe só consegue cantar algumas partes, a Igreja põe nesta ordem (Musicam Sacram 28-31):"),
     lista("prioridade", PRIORIDADE),

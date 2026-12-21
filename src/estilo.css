@@ -263,10 +263,11 @@ body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .cartao-etapa { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 10px 12px; box-shadow: var(--sombra); }
 .cartao-etapa h4 { margin: 0; font-size: 1em; }
 /* Cartões começam fechados (só o título); o botão do título abre e fecha. */
-.cabeca-etapa { all: unset; box-sizing: border-box; width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; cursor: pointer; }
-.cabeca-etapa:focus-visible { outline: 3px solid var(--ouro); outline-offset: 4px; border-radius: 6px; }
+.cabeca-etapa, .estacao-parte, .nome-bifurcacao, .abrir-secao { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; }
+.cabeca-etapa { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+:is(.cabeca-etapa, .estacao-parte, .nome-bifurcacao, .abrir-secao):focus-visible { outline: 3px solid var(--ouro); outline-offset: 4px; border-radius: 6px; }
 .seta { margin-left: auto; font-size: .8em; color: var(--fraco); transition: transform .15s; }
-.cabeca-etapa[aria-expanded="true"] .seta { transform: rotate(180deg); }
+[aria-expanded="true"] > .seta { transform: rotate(180deg); }
 .cartao-etapa.recolhido { cursor: pointer; padding-top: 8px; padding-bottom: 8px; transition: border-color .15s; }
 .cartao-etapa.recolhido:hover { border-color: color-mix(in srgb, var(--marca) 45%, var(--linha)); }
 .musica-etapa { margin: 6px 0 0; font-size: .88em; }
@@ -277,18 +278,25 @@ body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .nao .cartao-etapa { opacity: .55; box-shadow: none; background: transparent; border-style: dashed; padding: 6px 12px; }
 .nao .cartao-etapa .nome-etapa { text-decoration: line-through; text-decoration-color: var(--fraco); }
 
-.estacao-parte { position: relative; display: flex; align-items: baseline; gap: 8px; margin: 18px 0 10px; font-family: var(--titulo, inherit); font-size: 1.1em; }
-.estacao-parte:first-child { margin-top: 4px; }
+.estacao-parte { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 18px 0 10px; font-family: var(--titulo, inherit); font-size: 1.1em; }
+.trecho:first-child > .estacao-parte { margin-top: 4px; }
+.trecho.recolhido > .estacao-parte { margin-bottom: 4px; }
+.resumo-parte { font-family: var(--fonte, system-ui, sans-serif); font-size: .7em; color: var(--fraco); }
+.trecho.recolhido > .estacao-parte:hover strong { color: var(--marca); }
 .estacao-parte .fonte-etapa { margin: 0; }
 .ponto-parte { position: absolute; left: -32px; top: 3px; width: 21px; height: 21px; border-radius: 50%; background: var(--trilho); box-shadow: 0 0 0 4px var(--fundo); }
 .estacao-parte.fim { margin-bottom: 0; }
 
 .bifurcacao { position: relative; margin: 4px 0 12px; }
 .losango { position: absolute; left: -29px; top: 4px; width: 14px; height: 14px; background: var(--fundo); border: 2px solid var(--trilho); transform: rotate(45deg); }
-.nome-bifurcacao { margin: 0 0 8px; font-size: .82em; font-weight: 600; color: var(--marca); display: flex; flex-wrap: wrap; gap: 2px 10px; }
-.dica-ramos { font-weight: 400; font-size: .9em; color: var(--fraco); }
+.nome-bifurcacao { margin: 0 0 8px; font-size: .82em; font-weight: 600; color: var(--marca); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px;
+  padding: 6px 10px; border: 1px dashed color-mix(in srgb, var(--marca) 40%, var(--linha)); border-radius: var(--raio); }
+.bifurcacao.recolhido .nome-bifurcacao:hover { border-style: solid; }
+.dica-ramos { flex-basis: 100%; font-weight: 400; font-size: .92em; color: var(--fraco); }
+.losango { top: 10px; }
+.deslize { position: absolute; top: -4px; right: 4px; margin: 0; font-size: .72em; color: var(--fraco); }
 /* Ramos sempre lado a lado: se não cabem, o trecho rola na horizontal. */
-.ramos { position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 12px 2px 6px; overflow-x: auto;
+.ramos { position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 14px 2px 6px; overflow-x: auto;
   scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .ramos::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 12px; border: 2px solid var(--trilho); border-bottom: 0; border-radius: 12px 12px 0 0; opacity: .35; }
 .ramo { flex: 1 0 clamp(260px, calc((100% - (var(--ramos, 2) - 1) * 28px) / var(--ramos, 2)), 480px); display: grid; align-content: start; gap: 8px; scroll-snap-align: start; }
@@ -365,3 +373,19 @@ body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .trilho > .marco { max-width: 760px; }
 /* Com 4 ramos de 260px cabendo lado a lado, não há o que deslizar. */
 @media (min-width: 1200px) { .deslize { display: none; } }
+.ramos[hidden] { display: none; }
+/* Legenda e fontes: só o título até serem tocadas. */
+.abrir-secao { display: flex; align-items: baseline; gap: 8px; font-size: .9em; font-weight: 600; color: var(--marca); padding: 4px 0; }
+.legenda-caminho > div:not([hidden]), .fontes-caminho > div:not([hidden]) { margin-top: 6px; display: grid; gap: 8px; }
+
+/* Estudar, "Cada momento cantado": seção, partes e momentos começam fechados. */
+.abrir-estudo { all: unset; box-sizing: border-box; width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; cursor: pointer; }
+.abrir-estudo:focus-visible { outline: 3px solid var(--ouro); outline-offset: 4px; border-radius: 6px; }
+.momentos-cantados { margin: 26px 0 8px; }
+.titulo-secao { font-family: var(--titulo, inherit); font-size: 1.5em; font-weight: 700; }
+.parte-estudo { margin: 10px 0 0 4px; }
+.nome-parte-estudo { font-family: var(--titulo, inherit); font-size: 1.15em; font-weight: 700; }
+.parte-estudo > .abrir-estudo { padding: 6px 0; border-bottom: 1px solid var(--linha); }
+.parte-estudo .corpo-estudo { margin-top: 10px; }
+.momento-estudo.recolhido { padding-top: 10px; padding-bottom: 10px; }
+.momento-estudo .funcao { flex: none; }
